@@ -1,0 +1,293 @@
+{
+  "active": false,
+  "connections": {
+    "Weekdays 4:30pm ET": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Prepare refresh",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Prepare refresh": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Refresh Schwab token",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Refresh Schwab token": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Save new tokens",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Save new tokens": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Get account numbers",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Get account numbers": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Pick account hash",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Pick account hash": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Get Schwab account",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Get Schwab account": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Summarize positions",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Summarize positions": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Email daily summary",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "name": "Christian Portfolio Daily - Schwab v2",
+  "nodes": [
+    {
+      "id": "schedule-trigger",
+      "name": "Weekdays 4:30pm ET",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtDayOfWeek": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "triggerAtHour": 16,
+              "triggerAtMinute": 30
+            }
+          ]
+        },
+        "timezone": "America/New_York"
+      }
+    },
+    {
+      "id": "prepare-refresh",
+      "name": "Prepare refresh",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Prepare the Schwab token refresh. Reads secrets from the n8n container\n// env vars (SCHWAB_APP_KEY, SCHWAB_APP_SECRET, SCHWAB_REFRESH_TOKEN).\n// After the first run, the fresh refresh token is kept in workflow\n// static data, so the env var is only needed for the first run.\nconst staticData = $getWorkflowStaticData('global');\nlet refreshToken = staticData.refreshToken || $env.SCHWAB_REFRESH_TOKEN;\nif (!refreshToken) {\n  throw new Error('No Schwab refresh token yet. Set SCHWAB_REFRESH_TOKEN as an env var on the n8n container, then restart it.');\n}\nconst appKey = $env.SCHWAB_APP_KEY;\nconst appSecret = $env.SCHWAB_APP_SECRET;\nif (!appKey || !appSecret) {\n  throw new Error('Set SCHWAB_APP_KEY and SCHWAB_APP_SECRET as env vars on the n8n container, then restart it.');\n}\nconst basic = Buffer.from(appKey + ':' + appSecret).toString('base64');\nreturn [{ json: { basic: basic, refreshToken: refreshToken } }];"
+      }
+    },
+    {
+      "id": "refresh-token-http",
+      "name": "Refresh Schwab token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.schwabapi.com/v1/oauth/token",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Basic {{ $json.basic }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "refresh_token"
+            },
+            {
+              "name": "refresh_token",
+              "value": "={{ $json.refreshToken }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "save-tokens",
+      "name": "Save new tokens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Save the tokens returned by the Schwab token endpoint.\n// Schwab sometimes omits refresh_token from the refresh response, so\n// only replace the stored one when a new value is actually supplied.\nconst tokens = $input.first().json;\nif (!tokens.access_token) {\n  throw new Error('Schwab token refresh failed - the refresh token is probably past its 7-day limit. Re-authorize in the browser and set the new refresh token. Response: ' + JSON.stringify(tokens).slice(0, 300));\n}\nconst staticData = $getWorkflowStaticData('global');\nif (tokens.refresh_token) {\n  staticData.refreshToken = tokens.refresh_token;\n}\nreturn [{ json: { access_token: tokens.access_token } }];"
+      }
+    },
+    {
+      "id": "get-account-numbers",
+      "name": "Get account numbers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.schwabapi.com/trader/v1/accounts/accountNumbers",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "pick-account-hash",
+      "name": "Pick account hash",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Pick the first Schwab account's hashValue from the accountNumbers list.\n// The access token comes from the earlier 'Save new tokens' node.\nconst accounts = $input.first().json;\nconst first = Array.isArray(accounts) ? accounts[0] : null;\nif (!first || !first.hashValue) {\n  throw new Error('Could not get account hashValue from Schwab accountNumbers. Response: ' + JSON.stringify(accounts).slice(0, 300));\n}\nconst accessToken = $('Save new tokens').first().json.access_token;\nreturn [{ json: { access_token: accessToken, hashValue: first.hashValue, accountCount: accounts.length } }];"
+      }
+    },
+    {
+      "id": "get-account",
+      "name": "Get Schwab account",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        300
+      ],
+      "parameters": {
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.access_token }}"
+            }
+          ]
+        },
+        "method": "GET",
+        "options": {},
+        "sendHeaders": true,
+        "url": "=https://api.schwabapi.com/trader/v1/accounts/{{ $json.hashValue }}?fields=positions"
+      }
+    },
+    {
+      "id": "summarize-positions",
+      "name": "Summarize positions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Summarize Schwab positions into a daily email.\n// Input: GET /trader/v1/accounts/{hashValue}?fields=positions\nconst data = $input.first().json;\nconst acct = data.securitiesAccount || data;\nconst positions = (acct.positions || [])\n  .map(function (p) {\n    return {\n      symbol: p.instrument ? p.instrument.symbol : '?',\n      qty: p.longQuantity || 0,\n      marketValue: p.marketValue || 0,\n      dayPnl: p.currentDayProfitLoss || 0,\n      avgPrice: p.averagePrice || null\n    };\n  })\n  .filter(function (p) { return p.qty > 0; })\n  .sort(function (a, b) { return b.marketValue - a.marketValue; });\nconst total = positions.reduce(function (s, p) { return s + p.marketValue; }, 0);\nconst dayPnl = positions.reduce(function (s, p) { return s + p.dayPnl; }, 0);\nconst dayPct = total - dayPnl !== 0 ? (dayPnl / (total - dayPnl)) * 100 : 0;\nconst liquidation = acct.currentBalances ? acct.currentBalances.liquidationValue : null;\nconst fmt = function (n) {\n  return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\n};\nconst lines = positions.map(function (p) {\n  return p.symbol + '  x' + p.qty + '  ' + fmt(p.marketValue) + '  (' + (p.dayPnl >= 0 ? '+' : '') + fmt(p.dayPnl) + ' today)';\n});\nconst today = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' });\nconst emailSubject = 'Portfolio ' + today + ': ' + fmt(total) + ' (' + (dayPnl >= 0 ? '+' : '') + fmt(dayPnl) + ' today)';\nconst emailBody = [\n  'Schwab portfolio \u2014 ' + today,\n  '',\n  'Total positions value: ' + fmt(total) + (liquidation !== null ? '  (liquidation value: ' + fmt(liquidation) + ')' : ''),\n  'Today: ' + (dayPnl >= 0 ? '+' : '') + fmt(dayPnl) + ' (' + dayPct.toFixed(2) + '%)',\n  'Positions: ' + positions.length,\n  '',\n  lines.join('\\n'),\n  '',\n  'v1 \u2014 Schwab only. Weekly re-login needed when the refresh token hits its 7-day limit.'\n].join('\\n');\nreturn [{ json: { total: total, dayPnl: dayPnl, dayPct: dayPct, liquidationValue: liquidation, positionCount: positions.length, positions: positions, emailSubject: emailSubject, emailBody: emailBody } }];\n"
+      }
+    },
+    {
+      "id": "send-email",
+      "name": "Email daily summary",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2000,
+        300
+      ],
+      "parameters": {
+        "resource": "email",
+        "operation": "send",
+        "fromEmail": "christianmconroy@gmail.com",
+        "toEmail": "christianmconroy@gmail.com",
+        "subject": "={{ $json.emailSubject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.emailBody }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "timezone": "America/New_York"
+  }
+}

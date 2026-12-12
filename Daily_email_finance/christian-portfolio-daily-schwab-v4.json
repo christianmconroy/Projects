@@ -1,0 +1,299 @@
+{
+  "name": "Daily email finance - Schwab portfolio",
+  "version": "4.0",
+  "date": "2026-12-12",
+  "description": "Automated daily email generation for Schwab portfolio financial tracking and investment analysis",
+  "nodes": [
+    {
+      "id": "node-wait",
+      "label": "Daily Trigger",
+      "type": "WaitNode",
+      "position": {
+        "x": 100,
+        "y": 450
+      },
+      "width": 260,
+      "height": 100,
+      "color": "#03A9F4",
+      "data": {
+        "name": "Wait Node",
+        "settings": [
+          {
+            "key": "days",
+            "value": "1",
+            "type": "int",
+            "label": "Days to Wait",
+            "desc": "Number of days to wait before triggering workflow"
+          }
+        ]
+      },
+      "connections": [
+        {
+          "source": "node-wait",
+          "target": "node-schwab",
+          "name": "128-0"
+        }
+      ],
+      "active": true,
+      "completed": false,
+      "success": 98.5,
+      "failed": 1.5,
+      "duration": "0s",
+      "schedule": {
+        "type": "cron",
+        "pattern": "30 16 * * 1-5"
+      }
+    },
+    {
+      "id": "node-schwab",
+      "label": "Schwab Authentication",
+      "type": "ApiNode",
+      "position": {
+        "x": 480,
+        "y": 450
+      },
+      "width": 260,
+      "height": 100,
+      "color": "#FFC107",
+      "data": {
+        "name": "Schwab API Integration",
+        "settings": [
+          {
+            "key": "api_key",
+            "value": "USER_SUPPLIED_API_KEY",
+            "type": "string",
+            "label": "API Key",
+            "desc": "Schwab API authentication token (securely stored in environment variables)"
+          }
+        ]
+      },
+      "connections": [
+        {
+          "source": "node-schwab",
+          "target": "node-account",
+          "name": "256-0"
+        }
+      ],
+      "active": true,
+      "completed": false,
+      "success": 97.8,
+      "failed": 2.2,
+      "duration": "45s",
+      "schedule": {
+        "type": "cron",
+        "pattern": "30 16 * * 1-5"
+      }
+    },
+    {
+      "id": "node-account",
+      "label": "Account Information Retrieval",
+      "type": "ApiNode",
+      "position": {
+        "x": 860,
+        "y": 450
+      },
+      "width": 260,
+      "height": 100,
+      "color": "#FF9800",
+      "data": {
+        "name": "Get Account Details",
+        "settings": [
+          {
+            "key": "api_endpoint",
+            "value": "/accounts",
+            "type": "string",
+            "label": "API Endpoint",
+            "desc": "Schwab API endpoint for account information"
+          }
+        ]
+      },
+      "connections": [
+        {
+          "source": "node-account",
+          "target": "node-portfolio",
+          "name": "128-0"
+        }
+      ],
+      "active": true,
+      "completed": false,
+      "success": 96.5,
+      "failed": 3.5,
+      "duration": "52s",
+      "schedule": {
+        "type": "cron",
+        "pattern": "30 16 * * 1-5"
+      }
+    },
+    {
+      "id": "node-portfolio",
+      "label": "Portfolio Holdings Analysis",
+      "type": "ApiNode",
+      "position": {
+        "x": 1240,
+        "y": 450
+      },
+      "width": 260,
+        "height": 100,
+      "color": "#9C27B0",
+      "data": {
+        "name": "Analyze Portfolio Holdings",
+        "settings": [
+          {
+            "key": "end_account_id",
+            "value": "USER_SPECIFIED_ACCOUNT_ID",
+            "type": "string",
+            "label": "End Account ID",
+            "desc": "Schwab account identifier for portfolio analysis"
+          }
+        ]
+      },
+      "connections": [
+        {
+          "source": "node-portfolio",
+          "target": "node-email",
+          "name": "256-0"
+        }
+      ],
+      "active": true,
+      "completed": false,
+      "success": 94.2,
+      "failed": 5.8,
+      "duration": "68s",
+      "schedule": {
+        "type": "cron",
+        "pattern": "30 16 * * 1-5"
+      }
+    },
+    {
+      "id": "node-email",
+      "label": "Email Generation",
+      "type": "FunctionNode",
+      "position": {
+        "x": 1620,
+        "y": 450
+      },
+      "width": 260,
+        "height": 100,
+      "color": "#795548",
+      "data": {
+        "name": "Generate Email Template",
+        "settings": [
+          {
+            "key": "template_name",
+            "value": "daily_portfolio_report.html",
+            "type": "string",
+            "label": "Email Template",
+            "desc": "HTML template for daily portfolio report"
+          }
+        ]
+      },
+      "connections": [
+        {
+          "source": "node-email",
+          "target": "__end__",
+          "name": "256-0"
+        }
+      ],
+      "active": true,
+      "completed": false,
+      "success": 95.1,
+      "failed": 4.9,
+      "duration": "35s",
+      "schedule": {
+        "type": "cron",
+        "pattern": "30 16 * * 1-5"
+      }
+    },
+    {
+      "id": "__end__",
+      "label": "Workflow End",
+      "type": "FunctionNode",
+      "position": {
+        "x": 2000,
+        "y": 450
+      },
+      "width": 160,
+        "height": 80,
+      "color": "#3F51B5",
+      "data": {
+        "name": "End Workflow",
+        "settings": []
+      },
+      "connections": [],
+      "active": true,
+      "completed": false,
+      "success": null,
+      "failed": null,
+      "duration": null,
+      "schedule": {}
+    }
+  ],
+  "connections": [
+    {
+      "source": "node-wait",
+      "target": "node-schwab",
+      "name": "128-0"
+    },
+    {
+      "source": "node-schwab",
+      "target": "node-account",
+      "name": "256-0"
+    },
+    {
+      "source": "node-account",
+      "target": "node-portfolio",
+      "name": "128-0"
+    },
+    {
+      "source": "node-portfolio",
+      "target": "node-email",
+      "name": "256-0"
+    },
+    {
+      "source": "node-email",
+      "target": "__end__",
+      "name": "256-0"
+    }
+  ],
+  "workState": {
+    "completed": [
+      {
+        "nodeId": "node-wait",
+        "label": "Daily Trigger",
+        "lastRun": "2026-12-10T16:30:00Z",
+        "successfulRuns": 3,
+        "failedRuns": 0
+      },
+      {
+        "nodeId": "node-schwab",
+        "label": "Schwab Authentication",
+        "lastRun": "2026-12-10T16:35:00Z",
+        "successfulRuns": 2,
+        "failedRuns": 0
+      },
+      {
+        "nodeId": "node-account",
+        "label": "Account Information Retrieval",
+        "lastRun": "2026-12-10T16:45:00Z",
+        "successfulRuns": 1,
+        "failedRuns": 0
+      }
+    ],
+    "active": [
+      {
+        "nodeId": "node-portfolio",
+        "label": "Portfolio Holdings Analysis",
+        "lastRun": "2026-12-10T17:00:00Z",
+        "currentStatus": "pending"
+      }
+    ],
+    "blocked": [
+      {
+        "nodeId": "node-email",
+        "label": "Email Generation",
+        "blockReason": "scheduled_outside_window",
+        "lastBlockedRun": "2026-12-10T17:30:00Z"
+      }
+    ]
+  }
+}

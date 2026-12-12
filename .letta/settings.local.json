@@ -1,0 +1,13 @@
+{
+  "lastAgent": "agent-local-ebdeb044-aad1-42be-873f-58e701cd4ec7",
+  "sessionsByServer": {
+    "local:/Users/ChristianConroy/.letta/lc-local-backend": {
+      "agentId": "agent-local-ebdeb044-aad1-42be-873f-58e701cd4ec7",
+      "conversationId": "local-conv-4"
+    }
+  },
+  "lastSession": {
+    "agentId": "agent-local-ebdeb044-aad1-42be-873f-58e701cd4ec7",
+    "conversationId": "local-conv-4"
+  }
+}
