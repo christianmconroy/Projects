@@ -1,595 +1,693 @@
 {
-  "active": false,
-  "connections": {
-    "Weekdays 4:30pm ET": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Prepare refresh",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Prepare refresh": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Refresh Schwab token",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Refresh Schwab token": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Save new tokens",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Save new tokens": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Get account numbers",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Get account numbers": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Pick account hash",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Pick account hash": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Get Schwab account",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Get Schwab account": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Summarize positions",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Summarize positions": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Prepare quotes",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Prepare quotes": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Get quotes",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Get quotes": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Parse quotes",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Parse quotes": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Prepare analyst prompts",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Prepare analyst prompts": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Returns analyst",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Returns analyst": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Income analyst",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Income analyst": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Tax & costs analyst",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Tax & costs analyst": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Market analyst",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Market analyst": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Build analyst email",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Build analyst email": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Email daily summary",
-            "type": "main"
-          }
-        ]
-      ]
-    }
+ "active": false,
+ "connections": {
+  "Weekdays 4:30pm ET": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Prepare refresh",
+      "type": "main"
+     }
+    ]
+   ]
   },
-  "name": "Christian Portfolio Daily - Schwab v4",
-  "nodes": [
-    {
-      "id": "schedule-trigger",
-      "name": "Weekdays 4:30pm ET",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        240,
-        300
-      ],
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "triggerAtDayOfWeek": [
-                1,
-                2,
-                3,
-                4,
-                5
-              ],
-              "triggerAtHour": 16,
-              "triggerAtMinute": 30
-            }
-          ]
-        },
-        "timezone": "America/New_York"
-      }
-    },
-    {
-      "id": "prepare-refresh",
-      "name": "Prepare refresh",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        460,
-        300
-      ],
-      "parameters": {
-        "jsCode": "// Prepare the Schwab token refresh. Reads secrets from the n8n container\n// env vars (SCHWAB_APP_KEY, SCHWAB_APP_SECRET, SCHWAB_REFRESH_TOKEN).\n// After the first run, the fresh refresh token is kept in workflow\n// static data, so the env var is only needed for the first run.\nconst staticData = $getWorkflowStaticData('global');\nlet refreshToken = staticData.refreshToken || $env.SCHWAB_REFRESH_TOKEN;\nif (!refreshToken) {\n  throw new Error('No Schwab refresh token yet. Set SCHWAB_REFRESH_TOKEN as an env var on the n8n container, then restart it.');\n}\nconst appKey = $env.SCHWAB_APP_KEY;\nconst appSecret = $env.SCHWAB_APP_SECRET;\nif (!appKey || !appSecret) {\n  throw new Error('Set SCHWAB_APP_KEY and SCHWAB_APP_SECRET as env vars on the n8n container, then restart it.');\n}\nconst basic = Buffer.from(appKey + ':' + appSecret).toString('base64');\nreturn [{ json: { basic: basic, refreshToken: refreshToken } }];"
-      }
-    },
-    {
-      "id": "refresh-token-http",
-      "name": "Refresh Schwab token",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        680,
-        300
-      ],
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.schwabapi.com/v1/oauth/token",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Basic {{ $json.basic }}"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/x-www-form-urlencoded"
-            }
-          ]
-        },
-        "sendBody": true,
-        "contentType": "form-urlencoded",
-        "specifyBody": "keypair",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "grant_type",
-              "value": "refresh_token"
-            },
-            {
-              "name": "refresh_token",
-              "value": "={{ $json.refreshToken }}"
-            }
-          ]
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "save-tokens",
-      "name": "Save new tokens",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        900,
-        300
-      ],
-      "parameters": {
-        "jsCode": "// Save the tokens returned by the Schwab token endpoint.\n// Schwab sometimes omits refresh_token from the refresh response, so\n// only replace the stored one when a new value is actually supplied.\nconst tokens = $input.first().json;\nif (!tokens.access_token) {\n  throw new Error('Schwab token refresh failed - the refresh token is probably past its 7-day limit. Re-authorize in the browser and set the new refresh token. Response: ' + JSON.stringify(tokens).slice(0, 300));\n}\nconst staticData = $getWorkflowStaticData('global');\nif (tokens.refresh_token) {\n  staticData.refreshToken = tokens.refresh_token;\n}\nreturn [{ json: { access_token: tokens.access_token } }];"
-      }
-    },
-    {
-      "id": "get-account-numbers",
-      "name": "Get account numbers",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1120,
-        300
-      ],
-      "parameters": {
-        "method": "GET",
-        "url": "https://api.schwabapi.com/trader/v1/accounts/accountNumbers",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $json.access_token }}"
-            }
-          ]
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "pick-account-hash",
-      "name": "Pick account hash",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1340,
-        300
-      ],
-      "parameters": {
-        "jsCode": "// Pick the first Schwab account's hashValue from the accountNumbers response.\n// Schwab returns either a single object or a one-element array - handle both.\nconst data = $input.first().json;\nconst first = Array.isArray(data) ? data[0] : data;\nif (!first || !first.hashValue) {\n  throw new Error('Could not get account hashValue from Schwab accountNumbers. Response: ' + JSON.stringify(data).slice(0, 300));\n}\nconst accessToken = $('Save new tokens').first().json.access_token;\nreturn [{ json: { access_token: accessToken, hashValue: first.hashValue, accountCount: Array.isArray(data) ? data.length : 1 } }];"
-      }
-    },
-    {
-      "id": "get-account",
-      "name": "Get Schwab account",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1560,
-        300
-      ],
-      "parameters": {
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $json.access_token }}"
-            }
-          ]
-        },
-        "method": "GET",
-        "options": {},
-        "sendHeaders": true,
-        "url": "=https://api.schwabapi.com/trader/v1/accounts/{{ $json.hashValue }}?fields=positions"
-      }
-    },
-    {
-      "id": "summarize-positions",
-      "name": "Summarize positions",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1780,
-        300
-      ],
-      "parameters": {
-        "jsCode": "// Summarize Schwab positions into data for the Gemma briefing + email.\n// Input: GET /trader/v1/accounts/{hashValue}?fields=positions\nconst data = $input.first().json;\nconst acct = data.securitiesAccount || data;\nconst positions = (acct.positions || [])\n  .map(function (p) {\n    const qty = p.longQuantity || 0;\n    const marketValue = p.marketValue || 0;\n    const avgPrice = p.averagePrice || null;\n    const cost = avgPrice !== null ? qty * avgPrice : null;\n    return {\n      symbol: p.instrument ? p.instrument.symbol : '?',\n      qty: qty,\n      marketValue: marketValue,\n      dayPnl: p.currentDayProfitLoss || 0,\n      avgPrice: avgPrice,\n      costBasis: cost,\n      unrealizedPnl: cost !== null ? marketValue - cost : null,\n      unrealizedPct: cost ? ((marketValue - cost) / cost) * 100 : null\n    };\n  })\n  .filter(function (p) { return p.qty > 0; })\n  .sort(function (a, b) { return b.marketValue - a.marketValue; });\nconst total = positions.reduce(function (s, p) { return s + p.marketValue; }, 0);\nconst dayPnl = positions.reduce(function (s, p) { return s + p.dayPnl; }, 0);\nconst dayPct = total - dayPnl !== 0 ? (dayPnl / (total - dayPnl)) * 100 : 0;\nconst liquidation = acct.currentBalances ? acct.currentBalances.liquidationValue : null;\nconst cash = acct.currentBalances ? (acct.currentBalances.cashBalance ?? acct.currentBalances.cashAvailableForTrading ?? null) : null;\npositions.forEach(function (p) { p.weightPct = total ? (p.marketValue / total) * 100 : 0; });\nconst fmt = function (n) {\n  return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\n};\nconst lines = positions.map(function (p) {\n  return p.symbol + '  x' + p.qty + '  ' + fmt(p.marketValue) + '  (' + (p.dayPnl >= 0 ? '+' : '') + fmt(p.dayPnl) + ' today)';\n});\nconst today = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' });\nconst emailSubject = 'Portfolio ' + today + ': ' + fmt(total) + ' (' + (dayPnl >= 0 ? '+' : '') + fmt(dayPnl) + ' today)';\nconst rawBody = [\n  'Schwab portfolio \\u2014 ' + today,\n  '',\n  'Total positions value: ' + fmt(total) + (liquidation !== null ? '  (liquidation value: ' + fmt(liquidation) + ')' : ''),\n  'Today: ' + (dayPnl >= 0 ? '+' : '') + fmt(dayPnl) + ' (' + dayPct.toFixed(2) + '%)',\n  'Positions: ' + positions.length,\n  '',\n  lines.join('\\n')\n].join('\\n');\nreturn [{ json: { total: total, dayPnl: dayPnl, dayPct: dayPct, liquidationValue: liquidation, cashBalance: cash, positionCount: positions.length, positions: positions, emailSubject: emailSubject, rawBody: rawBody, dateLabel: today } }];\n"
-      }
-    },
-    {
-      "id": "prepare-quotes",
-      "name": "Prepare quotes",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2000,
-        300
-      ],
-      "parameters": {
-        "jsCode": "// Build the symbol list for the Schwab quotes call: top 10 holdings by\n// market value plus SPY and QQQ as benchmarks (deduped). Passes the access\n// token through so the quotes request can use it.\nconst s = $('Summarize positions').first().json;\nconst accessToken = $('Save new tokens').first().json.access_token;\nconst symbols = [];\ns.positions.slice(0, 10).forEach(function (p) { symbols.push(p.symbol); });\n['SPY', 'QQQ'].forEach(function (b) { if (symbols.indexOf(b) === -1) symbols.push(b); });\nreturn [{ json: { access_token: accessToken, symbols: symbols.join(',') } }];"
-      }
-    },
-    {
-      "id": "get-quotes",
-      "name": "Get quotes",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2220,
-        300
-      ],
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "GET",
-        "url": "=https://api.schwabapi.com/marketdata/v1/quotes?symbols={{ $json.symbols }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $json.access_token }}"
-            }
-          ]
-        },
-        "options": {
-          "timeout": 60000
-        }
-      }
-    },
-    {
-      "id": "parse-quotes",
-      "name": "Parse quotes",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2440,
-        300
-      ],
-      "parameters": {
-        "jsCode": "// Parse the Schwab quotes response into a compact per-symbol table.\n// Response is keyed by symbol; each entry has quote / fundamental / regular\n// sections (field names verified against a recorded live /quotes response):\n//   quote.netPercentChange - day change in % (e.g. 1.84 means +1.84%)\n//   quote.lastPrice - last trade price\n//   fundamental.divYield - annual dividend yield in % (e.g. 1.097 = 1.097%)\n//   fundamental.divAmount - annual dividend per share in $\n//   regular.regularMarketPercentChange - fallback day change\n// A yield Schwab does not return stays null - it is never estimated.\n// If the quotes call failed, the input is an error object: report\n// quotesOk false and let the analyst prompts say the data is unavailable\n// instead of inventing it.\nconst s = $('Summarize positions').first().json;\nconst raw = $input.first().json || {};\nconst bySymbol = {};\nlet quotesOk = false;\nObject.keys(raw).forEach(function (sym) {\n  const entry = raw[sym];\n  if (!entry || typeof entry !== 'object' || !entry.quote) return;\n  quotesOk = true;\n  const q = entry.quote || {};\n  const f = entry.fundamental || {};\n  const r = entry.regular || {};\n  let dayPct = (typeof q.netPercentChange === 'number') ? q.netPercentChange : null;\n  if (dayPct === null && typeof r.regularMarketPercentChange === 'number') dayPct = r.regularMarketPercentChange;\n  const divYield = (typeof f.divYield === 'number') ? f.divYield : null;\n  bySymbol[sym] = {\n    lastPrice: (typeof q.lastPrice === 'number') ? q.lastPrice : null,\n    dayPct: dayPct,\n    divYield: divYield,\n    divAmount: (typeof f.divAmount === 'number') ? f.divAmount : null\n  };\n});\nconst holdings = s.positions.slice(0, 10).map(function (p) {\n  const b = bySymbol[p.symbol] || {};\n  const annualIncome = (typeof b.divYield === 'number')\n    ? Math.round(p.marketValue * b.divYield) / 100 : null;\n  return {\n    symbol: p.symbol,\n    value: Math.round(p.marketValue * 100) / 100,\n    weightPct: Math.round(p.weightPct * 100) / 100,\n    dayPnl: Math.round(p.dayPnl * 100) / 100,\n    quoteDayPct: (typeof b.dayPct === 'number') ? Math.round(b.dayPct * 100) / 100 : null,\n    divYield: (typeof b.divYield === 'number') ? Math.round(b.divYield * 100) / 100 : null,\n    annualIncome: annualIncome\n  };\n});\nconst bench = function (sym) {\n  const b = bySymbol[sym] || {};\n  return {\n    symbol: sym,\n    dayPct: (typeof b.dayPct === 'number') ? Math.round(b.dayPct * 100) / 100 : null,\n    divYield: (typeof b.divYield === 'number') ? Math.round(b.divYield * 100) / 100 : null\n  };\n};\nconst withYield = holdings.filter(function (h) { return h.divYield !== null; });\nconst totalAnnualIncome = withYield.reduce(function (sum, h) { return sum + (h.annualIncome || 0); }, 0);\nreturn [{ json: {\n  quotesOk: quotesOk,\n  benchmarks: { SPY: bench('SPY'), QQQ: bench('QQQ') },\n  holdings: holdings,\n  yieldsAvailable: withYield.length,\n  yieldsMissing: holdings.filter(function (h) { return h.divYield === null; }).map(function (h) { return h.symbol; }),\n  totalAnnualIncome: Math.round(totalAnnualIncome * 100) / 100\n} }];"
-      }
-    },
-    {
-      "id": "prepare-analyst-prompts",
-      "name": "Prepare analyst prompts",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2660,
-        300
-      ],
-      "parameters": {
-        "jsCode": "// Build the four analyst prompts. Each analyst gets ONLY a compact JSON\n// payload - never all 69 positions - and strict instructions to use only\n// the figures given. Edit the instruction text here to add/cut sections.\nconst s = $('Summarize positions').first().json;\nconst q = $('Parse quotes').first().json;\nconst r2 = function (n) { return Math.round(n * 100) / 100; };\nconst pick = function (p) {\n  return { symbol: p.symbol, qty: p.qty, value: r2(p.marketValue), weightPct: r2(p.weightPct), dayPnl: r2(p.dayPnl), unrealizedPnl: p.unrealizedPnl === null ? null : r2(p.unrealizedPnl), unrealizedPct: p.unrealizedPct === null ? null : r2(p.unrealizedPct) };\n};\nconst byDay = s.positions.slice().sort(function (a, b) { return b.dayPnl - a.dayPnl; });\nconst byUnrealized = s.positions.filter(function (p) { return p.unrealizedPct !== null; }).sort(function (a, b) { return b.unrealizedPct - a.unrealizedPct; });\nconst belowCost = byUnrealized.slice().sort(function (a, b) { return a.unrealizedPct - b.unrealizedPct; });\nconst totalUnrealizedGain = s.positions.filter(function (p) { return (p.unrealizedPnl || 0) > 0; }).reduce(function (sum, p) { return sum + p.unrealizedPnl; }, 0);\nconst totalUnrealizedLoss = s.positions.filter(function (p) { return (p.unrealizedPnl || 0) < 0; }).reduce(function (sum, p) { return sum + p.unrealizedPnl; }, 0);\n// Published expense ratios ONLY - symbols not in this table have an\n// unknown ratio; never guess one.\nconst EXPENSE_RATIOS = { VTI: 0.03, SPY: 0.0945, QQQ: 0.20, SCHD: 0.06, RSP: 0.20, VTV: 0.04 };\nconst expenseRows = s.positions.slice(0, 10).filter(function (p) { return EXPENSE_RATIOS[p.symbol] !== undefined; }).map(function (p) {\n  return { symbol: p.symbol, value: r2(p.marketValue), expenseRatioPct: EXPENSE_RATIOS[p.symbol], annualCost: r2(p.marketValue * EXPENSE_RATIOS[p.symbol] / 100) };\n});\nconst expenseTotal = expenseRows.reduce(function (sum, row) { return sum + row.annualCost; }, 0);\nconst base = 'You are one analyst on my portfolio team. Use ONLY the exact figures in the data below - never invent a price, a percentage, or a holding. If a figure is null or a list is empty, say it is unavailable; do not estimate it. Keep your answer under 250 words, plain text.';\nconst common = { date: s.dateLabel, totalPositionsValue: r2(s.total), dayPnl: r2(s.dayPnl), dayPct: r2(s.dayPct), positionCount: s.positionCount, cashBalance: s.cashBalance, liquidationValue: s.liquidationValue };\nconst returnsPrompt = [ base,\n  'You are the RETURNS analyst. Cover: (1) best and worst holdings today by day P/L in $, (2) best and worst holdings by unrealized % vs cost, (3) concentration: top 5 holdings as % of the portfolio, flag any holding over 10%.',\n  'Data (dollars, JSON):',\n  JSON.stringify({ date: common.date, totalPositionsValue: common.totalPositionsValue, dayPnl: common.dayPnl, dayPct: common.dayPct, positionCount: common.positionCount, topHoldings: s.positions.slice(0, 8).map(pick), biggestMoversUp: byDay.slice(0, 3).map(pick), biggestMoversDown: byDay.slice(-3).reverse().map(pick), bestUnrealized: byUnrealized.slice(0, 3).map(pick), worstUnrealized: belowCost.slice(0, 3).map(pick) })\n].join('\\n');\nconst incomePrompt = [ base,\n  q.quotesOk\n    ? 'You are the INCOME analyst. Cover: (1) dividend yield of each holding listed and its estimated annual income (yield x value), (2) total estimated annual income across the holdings with yields, (3) how the portfolio yield compares with SPY and QQQ yields. A yield shown as null means Schwab did not return one for that symbol - say it is unavailable, do not estimate it.'\n    : 'You are the INCOME analyst. The Schwab quotes call failed today, so no dividend yields are available. Say plainly that income analysis is unavailable today and do not estimate any yield or income figure.',\n  'Data (dollars, JSON):',\n  JSON.stringify({ date: common.date, totalPositionsValue: common.totalPositionsValue, positionCount: common.positionCount, holdingsWithYields: q.holdings, yieldsAvailable: q.yieldsAvailable, yieldsMissing: q.yieldsMissing, totalAnnualIncome: q.totalAnnualIncome, benchmarkYields: q.benchmarks })\n].join('\\n');\nconst taxPrompt = [ base,\n  'You are the TAX & COSTS analyst. Cover: (1) total unrealized gains and total unrealized losses across the portfolio, (2) tax-loss harvesting candidates: the holdings furthest below cost, with their unrealized loss in $ and %, (3) expense-ratio drag: annual cost in $ for each holding listed, and the total. Expense ratios come from a published table - only the holdings listed have a known ratio; for any holding not listed, the ratio is unknown, do not guess it. Do not recommend specific trades. End with this exact line: Observations only, not tax advice.',\n  'Data (dollars, JSON):',\n  JSON.stringify({ date: common.date, totalPositionsValue: common.totalPositionsValue, positionCount: common.positionCount, totalUnrealizedGain: r2(totalUnrealizedGain), totalUnrealizedLoss: r2(totalUnrealizedLoss), furthestBelowCost: belowCost.slice(0, 3).map(pick), expenseRows: expenseRows, expenseTotalKnown: r2(expenseTotal) })\n].join('\\n');\nconst marketPrompt = [ base,\n  q.quotesOk\n    ? 'You are the MARKET analyst. Cover: (1) the portfolio day % vs the SPY and QQQ day % given - who led and who lagged, in percentage points, (2) allocation gaps you can see in the top holdings listed (for example heavy US large-cap, and what does not appear among the top holdings, such as international or bonds). Only claim a gap for what you can see in the listed holdings - do not claim the portfolio holds none of something, only that none appears in the top holdings shown. You have no live market data beyond these figures: do not invent market news, index levels, or prices.'\n    : 'You are the MARKET analyst. The Schwab quotes call failed today, so no benchmark day changes are available. Cover only the allocation gaps you can see in the top holdings listed (for example heavy US large-cap, and what does not appear among the top holdings). Only claim a gap for what you can see in the listed holdings. You have no live market data beyond these figures: do not invent market news, index levels, or prices.',\n  'Data (dollars, JSON):',\n  JSON.stringify({ date: common.date, totalPositionsValue: common.totalPositionsValue, dayPct: common.dayPct, positionCount: common.positionCount, benchmarks: q.benchmarks, topHoldings: s.positions.slice(0, 10).map(pick) })\n].join('\\n');\nreturn [{ json: { returnsPrompt: returnsPrompt, incomePrompt: incomePrompt, taxPrompt: taxPrompt, marketPrompt: marketPrompt } }];"
-      }
-    },
-    {
-      "id": "returns-analyst",
-      "name": "Returns analyst",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2880,
-        300
-      ],
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "http://host.docker.internal:11434/api/generate",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "contentType": "application/json",
-        "specifyBody": "json",
-        "jsonBody": "{\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.returnsPrompt) }}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}",
-        "options": {
-          "timeout": 300000
-        }
-      }
-    },
-    {
-      "id": "income-analyst",
-      "name": "Income analyst",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        3100,
-        300
-      ],
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "http://host.docker.internal:11434/api/generate",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "contentType": "application/json",
-        "specifyBody": "json",
-        "jsonBody": "{\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.incomePrompt) }}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}",
-        "options": {
-          "timeout": 300000
-        }
-      }
-    },
-    {
-      "id": "tax-analyst",
-      "name": "Tax & costs analyst",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        3320,
-        300
-      ],
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "http://host.docker.internal:11434/api/generate",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "contentType": "application/json",
-        "specifyBody": "json",
-        "jsonBody": "{\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.taxPrompt) }}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}",
-        "options": {
-          "timeout": 300000
-        }
-      }
-    },
-    {
-      "id": "market-analyst",
-      "name": "Market analyst",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        3540,
-        300
-      ],
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "http://host.docker.internal:11434/api/generate",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "contentType": "application/json",
-        "specifyBody": "json",
-        "jsonBody": "{\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.marketPrompt) }}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}",
-        "options": {
-          "timeout": 300000
-        }
-      }
-    },
-    {
-      "id": "build-analyst-email",
-      "name": "Build analyst email",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        3760,
-        300
-      ],
-      "parameters": {
-        "jsCode": "// Build the analyst email as HTML. Deterministic concatenation - no extra\n// model call. If an analyst returned nothing (Ollama down, timeout),\n// include the sections that succeeded plus a one-line note naming the\n// missing section. All model-generated text is HTML-escaped before it is\n// embedded, so stray characters cannot break the layout.\nconst s = $('Summarize positions').first().json;\nfunction esc(str) {\n  return String(str == null ? '' : str)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n}\nfunction sectionText(nodeName) {\n  try {\n    const j = $(nodeName).first().json || {};\n    if (typeof j.response === 'string') return j.response.trim();\n  } catch (e) { return ''; }\n  return '';\n}\n// Model text is plain prose - escape it, then turn each non-empty line\n// into its own paragraph so the model's line breaks survive as spacing.\nfunction proseToHtml(txt) {\n  return esc(txt).split('\\n').map(function (line) { return line.trim(); }).filter(function (line) { return line.length > 0; }).map(function (line) { return '<p style=\"margin:0 0 8px 0;\">' + line + '</p>'; }).join('');\n}\nconst fmt = function (n) {\n  return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\n};\nconst signed = function (n) { return (n >= 0 ? '+' : '') + fmt(n); };\nconst returnsTxt = sectionText('Returns analyst');\nconst incomeTxt = sectionText('Income analyst');\nconst taxTxt = sectionText('Tax & costs analyst');\nconst marketTxt = sectionText('Market analyst');\nconst missing = [];\nif (!returnsTxt) missing.push('Returns');\nif (!incomeTxt) missing.push('Income');\nif (!taxTxt) missing.push('Tax & costs');\nif (!marketTxt) missing.push('Market');\nconst topHoldings = s.positions.slice(0, 5);\nconst byDay = s.positions.slice().sort(function (a, b) { return b.dayPnl - a.dayPnl; });\nconst moversUp = byDay.slice(0, 3);\nconst moversDown = byDay.slice(-3).reverse();\nfunction holdingRow(p) {\n  return '<tr><td style=\"padding:4px 8px;border-bottom:1px solid #ddd;\">' + esc(p.symbol) + '</td><td style=\"padding:4px 8px;border-bottom:1px solid #ddd;text-align:right;\">' + fmt(p.marketValue) + '</td><td style=\"padding:4px 8px;border-bottom:1px solid #ddd;text-align:right;\">' + signed(p.dayPnl) + '</td><td style=\"padding:4px 8px;border-bottom:1px solid #ddd;text-align:right;\">' + p.weightPct.toFixed(1) + '%</td></tr>';\n}\nfunction tableHtml(rows) {\n  return '<table style=\"border-collapse:collapse;font-size:13px;margin:0 0 16px 0;\"><thead><tr><th style=\"padding:4px 8px;border-bottom:2px solid #999;text-align:left;\">Symbol</th><th style=\"padding:4px 8px;border-bottom:2px solid #999;text-align:right;\">Value</th><th style=\"padding:4px 8px;border-bottom:2px solid #999;text-align:right;\">Today</th><th style=\"padding:4px 8px;border-bottom:2px solid #999;text-align:right;\">Weight</th></tr></thead><tbody>' + rows.map(holdingRow).join('') + '</tbody></table>';\n}\nconst h = [];\nh.push('<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222;\">');\nh.push('<h1 style=\"font-size:20px;margin:0 0 4px 0;\">Schwab portfolio \u2014 ' + esc(s.dateLabel) + '</h1>');\nh.push('<p style=\"margin:0 0 16px 0;\">Total positions value: <strong>' + fmt(s.total) + '</strong>' + (s.liquidationValue !== null ? ' (liquidation value: ' + fmt(s.liquidationValue) + ')' : '') + '<br>Today: <strong>' + signed(s.dayPnl) + ' (' + s.dayPct.toFixed(2) + '%)</strong> &nbsp;\u00b7&nbsp; Positions: ' + s.positionCount + (s.cashBalance !== null ? '<br>Cash: ' + fmt(s.cashBalance) : '') + '</p>');\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Top holdings</h2>');\nh.push(tableHtml(topHoldings));\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Biggest movers today</h2>');\nh.push(tableHtml(moversUp.concat(moversDown)));\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Returns</h2>');\nh.push(returnsTxt ? proseToHtml(returnsTxt) : '<p style=\"margin:0 0 8px 0;\"><em>Unavailable this run.</em></p>');\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Income</h2>');\nh.push(incomeTxt ? proseToHtml(incomeTxt) : '<p style=\"margin:0 0 8px 0;\"><em>Unavailable this run.</em></p>');\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Tax &amp; costs</h2>');\nh.push(taxTxt ? proseToHtml(taxTxt) : '<p style=\"margin:0 0 8px 0;\"><em>Unavailable this run.</em></p>');\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Market</h2>');\nh.push(marketTxt ? proseToHtml(marketTxt) : '<p style=\"margin:0 0 8px 0;\"><em>Unavailable this run.</em></p>');\nif (missing.length) h.push('<p style=\"margin:0 0 8px 0;\"><strong>Note:</strong> the ' + esc(missing.join(', ')) + ' section(s) did not return text (Ollama did not respond). Check that Ollama is running and retry.</p>');\nh.push('<hr style=\"border:none;border-top:1px solid #ccc;margin:16px 0;\">');\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Full positions (' + s.positionCount + ')</h2>');\nh.push('<pre style=\"font-family:monospace;font-size:12px;background:#f6f6f6;padding:12px;white-space:pre-wrap;\">' + esc(s.rawBody.split('\\n').slice(5).join('\\n')) + '</pre>');\nh.push('<p style=\"font-size:12px;color:#666;\">v4 \u2014 analyst team (returns, income, tax &amp; costs, market); raw list above for reference. Weekly re-login needed when the refresh token hits its 7-day limit. Tax section is observations only, not tax advice.</p>');\nh.push('</div>');\nreturn [{ json: { emailSubject: s.emailSubject, emailBody: h.join('\\n') } }];"
-      }
-    },
-    {
-      "id": "send-email",
-      "name": "Email daily summary",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
-      "position": [
-        3980,
-        300
-      ],
-      "parameters": {
-        "resource": "email",
-        "operation": "send",
-        "fromEmail": "christianmconroy@gmail.com",
-        "toEmail": "christianmconroy@gmail.com",
-        "subject": "={{ $json.emailSubject }}",
-        "emailFormat": "html",
-        "html": "={{ $json.emailBody }}",
-        "options": {
-          "appendAttribution": false
-        }
-      }
-    }
-  ],
-  "pinData": {},
-  "settings": {
-    "timezone": "America/New_York"
+  "Prepare refresh": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Refresh Schwab token",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Refresh Schwab token": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Save new tokens",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Save new tokens": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Get account numbers",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Get account numbers": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Pick account hash",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Pick account hash": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Get Schwab account",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Get Schwab account": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Summarize positions",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Summarize positions": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Prepare quotes",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Prepare quotes": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Get quotes",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Get quotes": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Parse quotes",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Parse quotes": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Prepare analyst prompts",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Prepare analyst prompts": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Returns analyst",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Returns analyst": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Income analyst",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Income analyst": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Tax & costs analyst",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Tax & costs analyst": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Market analyst",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Market analyst": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Build analyst email",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Build analyst email": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Email daily summary",
+      "type": "main"
+     }
+    ]
+   ]
   }
+ },
+ "name": "Christian Portfolio Daily - Schwab v4",
+ "nodes": [
+  {
+   "id": "schedule-trigger",
+   "name": "Weekdays 4:30pm ET",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    240,
+    300
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "triggerAtDayOfWeek": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ],
+       "triggerAtHour": 16,
+       "triggerAtMinute": 30
+      }
+     ]
+    },
+    "timezone": "America/New_York"
+   }
+  },
+  {
+   "id": "prepare-refresh",
+   "name": "Prepare refresh",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    460,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Prepare the Schwab token refresh. Reads secrets from the n8n container\n// env vars (SCHWAB_APP_KEY, SCHWAB_APP_SECRET, SCHWAB_REFRESH_TOKEN).\n// After the first run, the fresh refresh token is kept in workflow\n// static data, so the env var is only needed for the first run.\nconst staticData = $getWorkflowStaticData('global');\nlet refreshToken = staticData.refreshToken || $env.SCHWAB_REFRESH_TOKEN;\nif (!refreshToken) {\n  throw new Error('No Schwab refresh token yet. Set SCHWAB_REFRESH_TOKEN as an env var on the n8n container, then restart it.');\n}\nconst appKey = $env.SCHWAB_APP_KEY;\nconst appSecret = $env.SCHWAB_APP_SECRET;\nif (!appKey || !appSecret) {\n  throw new Error('Set SCHWAB_APP_KEY and SCHWAB_APP_SECRET as env vars on the n8n container, then restart it.');\n}\nconst basic = Buffer.from(appKey + ':' + appSecret).toString('base64');\nreturn [{ json: { basic: basic, refreshToken: refreshToken } }];"
+   }
+  },
+  {
+   "id": "refresh-token-http",
+   "name": "Refresh Schwab token",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    680,
+    300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.schwabapi.com/v1/oauth/token",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Basic {{ $json.basic }}"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/x-www-form-urlencoded"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "specifyBody": "keypair",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "grant_type",
+       "value": "refresh_token"
+      },
+      {
+       "name": "refresh_token",
+       "value": "={{ $json.refreshToken }}"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "save-tokens",
+   "name": "Save new tokens",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    900,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Save the tokens returned by the Schwab token endpoint.\n// Schwab sometimes omits refresh_token from the refresh response, so\n// only replace the stored one when a new value is actually supplied.\nconst tokens = $input.first().json;\nif (!tokens.access_token) {\n  throw new Error('Schwab token refresh failed - the refresh token is probably past its 7-day limit. Re-authorize in the browser and set the new refresh token. Response: ' + JSON.stringify(tokens).slice(0, 300));\n}\nconst staticData = $getWorkflowStaticData('global');\nif (tokens.refresh_token) {\n  staticData.refreshToken = tokens.refresh_token;\n}\nreturn [{ json: { access_token: tokens.access_token } }];"
+   }
+  },
+  {
+   "id": "get-account-numbers",
+   "name": "Get account numbers",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1120,
+    300
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "https://api.schwabapi.com/trader/v1/accounts/accountNumbers",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.access_token }}"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "pick-account-hash",
+   "name": "Pick account hash",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1340,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Pick the first Schwab account's hashValue from the accountNumbers response.\n// Schwab returns either a single object or a one-element array - handle both.\nconst data = $input.first().json;\nconst first = Array.isArray(data) ? data[0] : data;\nif (!first || !first.hashValue) {\n  throw new Error('Could not get account hashValue from Schwab accountNumbers. Response: ' + JSON.stringify(data).slice(0, 300));\n}\nconst accessToken = $('Save new tokens').first().json.access_token;\nreturn [{ json: { access_token: accessToken, hashValue: first.hashValue, accountCount: Array.isArray(data) ? data.length : 1 } }];"
+   }
+  },
+  {
+   "id": "get-account",
+   "name": "Get Schwab account",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1560,
+    300
+   ],
+   "parameters": {
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.access_token }}"
+      }
+     ]
+    },
+    "method": "GET",
+    "options": {},
+    "sendHeaders": true,
+    "url": "=https://api.schwabapi.com/trader/v1/accounts/{{ $json.hashValue }}?fields=positions"
+   }
+  },
+  {
+   "id": "summarize-positions",
+   "name": "Summarize positions",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1780,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Summarize Schwab positions into data for the Gemma briefing + email.\n// Input: GET /trader/v1/accounts/{hashValue}?fields=positions\nconst data = $input.first().json;\nconst acct = data.securitiesAccount || data;\nconst positions = (acct.positions || [])\n  .map(function (p) {\n    const qty = p.longQuantity || 0;\n    const marketValue = p.marketValue || 0;\n    const avgPrice = p.averagePrice || null;\n    const cost = avgPrice !== null ? qty * avgPrice : null;\n    return {\n      symbol: p.instrument ? p.instrument.symbol : '?',\n      qty: qty,\n      marketValue: marketValue,\n      dayPnl: p.currentDayProfitLoss || 0,\n      avgPrice: avgPrice,\n      costBasis: cost,\n      unrealizedPnl: cost !== null ? marketValue - cost : null,\n      unrealizedPct: cost ? ((marketValue - cost) / cost) * 100 : null\n    };\n  })\n  .filter(function (p) { return p.qty > 0; })\n  .sort(function (a, b) { return b.marketValue - a.marketValue; });\nconst total = positions.reduce(function (s, p) { return s + p.marketValue; }, 0);\nconst dayPnl = positions.reduce(function (s, p) { return s + p.dayPnl; }, 0);\nconst dayPct = total - dayPnl !== 0 ? (dayPnl / (total - dayPnl)) * 100 : 0;\nconst liquidation = acct.currentBalances ? acct.currentBalances.liquidationValue : null;\nconst cash = acct.currentBalances ? (acct.currentBalances.cashBalance ?? acct.currentBalances.cashAvailableForTrading ?? null) : null;\npositions.forEach(function (p) { p.weightPct = total ? (p.marketValue / total) * 100 : 0; });\nconst fmt = function (n) {\n  return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\n};\nconst lines = positions.map(function (p) {\n  return p.symbol + '  x' + p.qty + '  ' + fmt(p.marketValue) + '  (' + (p.dayPnl >= 0 ? '+' : '') + fmt(p.dayPnl) + ' today)';\n});\nconst today = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' });\nconst emailSubject = 'Portfolio ' + today + ': ' + fmt(total) + ' (' + (dayPnl >= 0 ? '+' : '') + fmt(dayPnl) + ' today)';\nconst rawBody = [\n  'Schwab portfolio \\u2014 ' + today,\n  '',\n  'Total positions value: ' + fmt(total) + (liquidation !== null ? '  (liquidation value: ' + fmt(liquidation) + ')' : ''),\n  'Today: ' + (dayPnl >= 0 ? '+' : '') + fmt(dayPnl) + ' (' + dayPct.toFixed(2) + '%)',\n  'Positions: ' + positions.length,\n  '',\n  lines.join('\\n')\n].join('\\n');\nreturn [{ json: { total: total, dayPnl: dayPnl, dayPct: dayPct, liquidationValue: liquidation, cashBalance: cash, positionCount: positions.length, positions: positions, emailSubject: emailSubject, rawBody: rawBody, dateLabel: today } }];\n"
+   }
+  },
+  {
+   "id": "prepare-quotes",
+   "name": "Prepare quotes",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2000,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Build the symbol list for the Schwab quotes call: top 10 holdings by\n// market value plus SPY and QQQ as benchmarks (deduped). Passes the access\n// token through so the quotes request can use it.\nconst s = $('Summarize positions').first().json;\nconst accessToken = $('Save new tokens').first().json.access_token;\nconst symbols = [];\ns.positions.slice(0, 10).forEach(function (p) { symbols.push(p.symbol); });\n['SPY', 'QQQ'].forEach(function (b) { if (symbols.indexOf(b) === -1) symbols.push(b); });\nreturn [{ json: { access_token: accessToken, symbols: symbols.join(',') } }];"
+   }
+  },
+  {
+   "id": "get-quotes",
+   "name": "Get quotes",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2220,
+    300
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "method": "GET",
+    "url": "=https://api.schwabapi.com/marketdata/v1/quotes?symbols={{ $json.symbols }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.access_token }}"
+      }
+     ]
+    },
+    "options": {
+     "timeout": 60000
+    }
+   }
+  },
+  {
+   "id": "parse-quotes",
+   "name": "Parse quotes",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Parse the Schwab quotes response into a compact per-symbol table.\n// Response is keyed by symbol; each entry has quote / fundamental / regular\n// sections (field names verified against a recorded live /quotes response):\n//   quote.netPercentChange - day change in % (e.g. 1.84 means +1.84%)\n//   quote.lastPrice - last trade price\n//   fundamental.divYield - annual dividend yield in % (e.g. 1.097 = 1.097%)\n//   fundamental.divAmount - annual dividend per share in $\n//   regular.regularMarketPercentChange - fallback day change\n// A yield Schwab does not return stays null - it is never estimated.\n// If the quotes call failed, the input is an error object: report\n// quotesOk false and let the analyst prompts say the data is unavailable\n// instead of inventing it.\nconst s = $('Summarize positions').first().json;\nconst raw = $input.first().json || {};\nconst bySymbol = {};\nlet quotesOk = false;\nObject.keys(raw).forEach(function (sym) {\n  const entry = raw[sym];\n  if (!entry || typeof entry !== 'object' || !entry.quote) return;\n  quotesOk = true;\n  const q = entry.quote || {};\n  const f = entry.fundamental || {};\n  const r = entry.regular || {};\n  let dayPct = (typeof q.netPercentChange === 'number') ? q.netPercentChange : null;\n  if (dayPct === null && typeof r.regularMarketPercentChange === 'number') dayPct = r.regularMarketPercentChange;\n  const divYield = (typeof f.divYield === 'number') ? f.divYield : null;\n  bySymbol[sym] = {\n    lastPrice: (typeof q.lastPrice === 'number') ? q.lastPrice : null,\n    dayPct: dayPct,\n    divYield: divYield,\n    divAmount: (typeof f.divAmount === 'number') ? f.divAmount : null\n  };\n});\nconst holdings = s.positions.slice(0, 10).map(function (p) {\n  const b = bySymbol[p.symbol] || {};\n  const annualIncome = (typeof b.divYield === 'number')\n    ? Math.round(p.marketValue * b.divYield) / 100 : null;\n  return {\n    symbol: p.symbol,\n    value: Math.round(p.marketValue * 100) / 100,\n    weightPct: Math.round(p.weightPct * 100) / 100,\n    dayPnl: Math.round(p.dayPnl * 100) / 100,\n    quoteDayPct: (typeof b.dayPct === 'number') ? Math.round(b.dayPct * 100) / 100 : null,\n    divYield: (typeof b.divYield === 'number') ? Math.round(b.divYield * 100) / 100 : null,\n    annualIncome: annualIncome\n  };\n});\nconst bench = function (sym) {\n  const b = bySymbol[sym] || {};\n  return {\n    symbol: sym,\n    dayPct: (typeof b.dayPct === 'number') ? Math.round(b.dayPct * 100) / 100 : null,\n    divYield: (typeof b.divYield === 'number') ? Math.round(b.divYield * 100) / 100 : null\n  };\n};\nconst withYield = holdings.filter(function (h) { return h.divYield !== null; });\nconst totalAnnualIncome = withYield.reduce(function (sum, h) { return sum + (h.annualIncome || 0); }, 0);\nreturn [{ json: {\n  quotesOk: quotesOk,\n  benchmarks: { SPY: bench('SPY'), QQQ: bench('QQQ') },\n  holdings: holdings,\n  yieldsAvailable: withYield.length,\n  yieldsMissing: holdings.filter(function (h) { return h.divYield === null; }).map(function (h) { return h.symbol; }),\n  totalAnnualIncome: Math.round(totalAnnualIncome * 100) / 100\n} }];"
+   }
+  },
+  {
+   "id": "prepare-analyst-prompts",
+   "name": "Prepare analyst prompts",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2660,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Build the four analyst prompts. Each analyst gets ONLY a compact JSON\n// payload - never all 69 positions - and strict instructions to use only\n// the figures given. Edit the instruction text here to add/cut sections.\nconst s = $('Summarize positions').first().json;\nconst q = $('Parse quotes').first().json;\nconst r2 = function (n) { return Math.round(n * 100) / 100; };\nconst pick = function (p) {\n  return { symbol: p.symbol, qty: p.qty, value: r2(p.marketValue), weightPct: r2(p.weightPct), dayPnl: r2(p.dayPnl), unrealizedPnl: p.unrealizedPnl === null ? null : r2(p.unrealizedPnl), unrealizedPct: p.unrealizedPct === null ? null : r2(p.unrealizedPct) };\n};\nconst byDay = s.positions.slice().sort(function (a, b) { return b.dayPnl - a.dayPnl; });\nconst byUnrealized = s.positions.filter(function (p) { return p.unrealizedPct !== null; }).sort(function (a, b) { return b.unrealizedPct - a.unrealizedPct; });\nconst belowCost = byUnrealized.slice().sort(function (a, b) { return a.unrealizedPct - b.unrealizedPct; });\nconst totalUnrealizedGain = s.positions.filter(function (p) { return (p.unrealizedPnl || 0) > 0; }).reduce(function (sum, p) { return sum + p.unrealizedPnl; }, 0);\nconst totalUnrealizedLoss = s.positions.filter(function (p) { return (p.unrealizedPnl || 0) < 0; }).reduce(function (sum, p) { return sum + p.unrealizedPnl; }, 0);\n// Published expense ratios ONLY - symbols not in this table have an\n// unknown ratio; never guess one.\nconst EXPENSE_RATIOS = { VTI: 0.03, SPY: 0.0945, QQQ: 0.20, SCHD: 0.06, RSP: 0.20, VTV: 0.04 };\nconst expenseRows = s.positions.slice(0, 10).filter(function (p) { return EXPENSE_RATIOS[p.symbol] !== undefined; }).map(function (p) {\n  return { symbol: p.symbol, value: r2(p.marketValue), expenseRatioPct: EXPENSE_RATIOS[p.symbol], annualCost: r2(p.marketValue * EXPENSE_RATIOS[p.symbol] / 100) };\n});\nconst expenseTotal = expenseRows.reduce(function (sum, row) { return sum + row.annualCost; }, 0);\nconst base = 'You are one analyst on my portfolio team. Use ONLY the exact figures in the data below - never invent a price, a percentage, or a holding. If a figure is null or a list is empty, say it is unavailable; do not estimate it. Keep your answer under 250 words, plain text.';\nconst common = { date: s.dateLabel, totalPositionsValue: r2(s.total), dayPnl: r2(s.dayPnl), dayPct: r2(s.dayPct), positionCount: s.positionCount, cashBalance: s.cashBalance, liquidationValue: s.liquidationValue };\nconst returnsPrompt = [ base,\n  'You are the RETURNS analyst. Cover: (1) best and worst holdings today by day P/L in $, (2) best and worst holdings by unrealized % vs cost, (3) concentration: top 5 holdings as % of the portfolio, flag any holding over 10%.',\n  'Data (dollars, JSON):',\n  JSON.stringify({ date: common.date, totalPositionsValue: common.totalPositionsValue, dayPnl: common.dayPnl, dayPct: common.dayPct, positionCount: common.positionCount, topHoldings: s.positions.slice(0, 8).map(pick), biggestMoversUp: byDay.slice(0, 3).map(pick), biggestMoversDown: byDay.slice(-3).reverse().map(pick), bestUnrealized: byUnrealized.slice(0, 3).map(pick), worstUnrealized: belowCost.slice(0, 3).map(pick) })\n].join('\\n');\nconst incomePrompt = [ base,\n  q.quotesOk\n    ? 'You are the INCOME analyst. Cover: (1) dividend yield of each holding listed and its estimated annual income (yield x value), (2) total estimated annual income across the holdings with yields, (3) how the portfolio yield compares with SPY and QQQ yields. A yield shown as null means Schwab did not return one for that symbol - say it is unavailable, do not estimate it.'\n    : 'You are the INCOME analyst. The Schwab quotes call failed today, so no dividend yields are available. Say plainly that income analysis is unavailable today and do not estimate any yield or income figure.',\n  'Data (dollars, JSON):',\n  JSON.stringify({ date: common.date, totalPositionsValue: common.totalPositionsValue, positionCount: common.positionCount, holdingsWithYields: q.holdings, yieldsAvailable: q.yieldsAvailable, yieldsMissing: q.yieldsMissing, totalAnnualIncome: q.totalAnnualIncome, benchmarkYields: q.benchmarks })\n].join('\\n');\nconst taxPrompt = [ base,\n  'You are the TAX & COSTS analyst. Cover: (1) total unrealized gains and total unrealized losses across the portfolio, (2) tax-loss harvesting candidates: the holdings furthest below cost, with their unrealized loss in $ and %, (3) expense-ratio drag: annual cost in $ for each holding listed, and the total. Expense ratios come from a published table - only the holdings listed have a known ratio; for any holding not listed, the ratio is unknown, do not guess it. Do not recommend specific trades. End with this exact line: Observations only, not tax advice.',\n  'Data (dollars, JSON):',\n  JSON.stringify({ date: common.date, totalPositionsValue: common.totalPositionsValue, positionCount: common.positionCount, totalUnrealizedGain: r2(totalUnrealizedGain), totalUnrealizedLoss: r2(totalUnrealizedLoss), furthestBelowCost: belowCost.slice(0, 3).map(pick), expenseRows: expenseRows, expenseTotalKnown: r2(expenseTotal) })\n].join('\\n');\nconst marketPrompt = [ base,\n  q.quotesOk\n    ? 'You are the MARKET analyst. Cover: (1) the portfolio day % vs the SPY and QQQ day % given - who led and who lagged, in percentage points, (2) allocation gaps you can see in the top holdings listed (for example heavy US large-cap, and what does not appear among the top holdings, such as international or bonds). Only claim a gap for what you can see in the listed holdings - do not claim the portfolio holds none of something, only that none appears in the top holdings shown. You have no live market data beyond these figures: do not invent market news, index levels, or prices.'\n    : 'You are the MARKET analyst. The Schwab quotes call failed today, so no benchmark day changes are available. Cover only the allocation gaps you can see in the top holdings listed (for example heavy US large-cap, and what does not appear among the top holdings). Only claim a gap for what you can see in the listed holdings. You have no live market data beyond these figures: do not invent market news, index levels, or prices.',\n  'Data (dollars, JSON):',\n  JSON.stringify({ date: common.date, totalPositionsValue: common.totalPositionsValue, dayPct: common.dayPct, positionCount: common.positionCount, benchmarks: q.benchmarks, topHoldings: s.positions.slice(0, 10).map(pick) })\n].join('\\n');\nreturn [{ json: { returnsPrompt: returnsPrompt, incomePrompt: incomePrompt, taxPrompt: taxPrompt, marketPrompt: marketPrompt } }];"
+   }
+  },
+  {
+   "id": "returns-analyst",
+   "name": "Returns analyst",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2880,
+    300
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "method": "POST",
+    "url": "http://host.docker.internal:11434/api/generate",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "application/json",
+    "specifyBody": "keypair",
+    "options": {
+     "timeout": 300000
+    },
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "model",
+       "value": "gemma4:e2b-it-qat"
+      },
+      {
+       "name": "prompt",
+       "value": "= {{ $('Prepare analyst prompts').first().json.returnsPrompt }}"
+      },
+      {
+       "name": "stream",
+       "value": "= {{ false }}"
+      },
+      {
+       "name": "keep_alive",
+       "value": "= {{ 0 }}"
+      },
+      {
+       "name": "options",
+       "value": "= {{ { temperature: 0.2, num_ctx: 8192 } }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "income-analyst",
+   "name": "Income analyst",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3100,
+    300
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "method": "POST",
+    "url": "http://host.docker.internal:11434/api/generate",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "application/json",
+    "specifyBody": "keypair",
+    "options": {
+     "timeout": 300000
+    },
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "model",
+       "value": "gemma4:e2b-it-qat"
+      },
+      {
+       "name": "prompt",
+       "value": "= {{ $('Prepare analyst prompts').first().json.incomePrompt }}"
+      },
+      {
+       "name": "stream",
+       "value": "= {{ false }}"
+      },
+      {
+       "name": "keep_alive",
+       "value": "= {{ 0 }}"
+      },
+      {
+       "name": "options",
+       "value": "= {{ { temperature: 0.2, num_ctx: 8192 } }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "tax-analyst",
+   "name": "Tax & costs analyst",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3320,
+    300
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "method": "POST",
+    "url": "http://host.docker.internal:11434/api/generate",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "application/json",
+    "specifyBody": "keypair",
+    "options": {
+     "timeout": 300000
+    },
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "model",
+       "value": "gemma4:e2b-it-qat"
+      },
+      {
+       "name": "prompt",
+       "value": "= {{ $('Prepare analyst prompts').first().json.taxPrompt }}"
+      },
+      {
+       "name": "stream",
+       "value": "= {{ false }}"
+      },
+      {
+       "name": "keep_alive",
+       "value": "= {{ 0 }}"
+      },
+      {
+       "name": "options",
+       "value": "= {{ { temperature: 0.2, num_ctx: 8192 } }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "market-analyst",
+   "name": "Market analyst",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3540,
+    300
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "method": "POST",
+    "url": "http://host.docker.internal:11434/api/generate",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "application/json",
+    "specifyBody": "keypair",
+    "options": {
+     "timeout": 300000
+    },
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "model",
+       "value": "gemma4:e2b-it-qat"
+      },
+      {
+       "name": "prompt",
+       "value": "= {{ $('Prepare analyst prompts').first().json.marketPrompt }}"
+      },
+      {
+       "name": "stream",
+       "value": "= {{ false }}"
+      },
+      {
+       "name": "keep_alive",
+       "value": "= {{ 0 }}"
+      },
+      {
+       "name": "options",
+       "value": "= {{ { temperature: 0.2, num_ctx: 8192 } }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "build-analyst-email",
+   "name": "Build analyst email",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3760,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Build the analyst email as HTML. Deterministic concatenation - no extra\n// model call. If an analyst returned nothing (Ollama down, timeout),\n// include the sections that succeeded plus a one-line note naming the\n// missing section. All model-generated text is HTML-escaped before it is\n// embedded, so stray characters cannot break the layout.\nconst s = $('Summarize positions').first().json;\nfunction esc(str) {\n  return String(str == null ? '' : str)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n}\nfunction sectionText(nodeName) {\n  try {\n    const j = $(nodeName).first().json || {};\n    if (typeof j.response === 'string') return j.response.trim();\n  } catch (e) { return ''; }\n  return '';\n}\n// Model text is plain prose - escape it, then turn each non-empty line\n// into its own paragraph so the model's line breaks survive as spacing.\nfunction proseToHtml(txt) {\n  return esc(txt).split('\\n').map(function (line) { return line.trim(); }).filter(function (line) { return line.length > 0; }).map(function (line) { return '<p style=\"margin:0 0 8px 0;\">' + line + '</p>'; }).join('');\n}\nconst fmt = function (n) {\n  return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\n};\nconst signed = function (n) { return (n >= 0 ? '+' : '') + fmt(n); };\nconst returnsTxt = sectionText('Returns analyst');\nconst incomeTxt = sectionText('Income analyst');\nconst taxTxt = sectionText('Tax & costs analyst');\nconst marketTxt = sectionText('Market analyst');\nconst missing = [];\nif (!returnsTxt) missing.push('Returns');\nif (!incomeTxt) missing.push('Income');\nif (!taxTxt) missing.push('Tax & costs');\nif (!marketTxt) missing.push('Market');\nconst topHoldings = s.positions.slice(0, 5);\nconst byDay = s.positions.slice().sort(function (a, b) { return b.dayPnl - a.dayPnl; });\nconst moversUp = byDay.slice(0, 3);\nconst moversDown = byDay.slice(-3).reverse();\nfunction holdingRow(p) {\n  return '<tr><td style=\"padding:4px 8px;border-bottom:1px solid #ddd;\">' + esc(p.symbol) + '</td><td style=\"padding:4px 8px;border-bottom:1px solid #ddd;text-align:right;\">' + fmt(p.marketValue) + '</td><td style=\"padding:4px 8px;border-bottom:1px solid #ddd;text-align:right;\">' + signed(p.dayPnl) + '</td><td style=\"padding:4px 8px;border-bottom:1px solid #ddd;text-align:right;\">' + p.weightPct.toFixed(1) + '%</td></tr>';\n}\nfunction tableHtml(rows) {\n  return '<table style=\"border-collapse:collapse;font-size:13px;margin:0 0 16px 0;\"><thead><tr><th style=\"padding:4px 8px;border-bottom:2px solid #999;text-align:left;\">Symbol</th><th style=\"padding:4px 8px;border-bottom:2px solid #999;text-align:right;\">Value</th><th style=\"padding:4px 8px;border-bottom:2px solid #999;text-align:right;\">Today</th><th style=\"padding:4px 8px;border-bottom:2px solid #999;text-align:right;\">Weight</th></tr></thead><tbody>' + rows.map(holdingRow).join('') + '</tbody></table>';\n}\nconst h = [];\nh.push('<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222;\">');\nh.push('<h1 style=\"font-size:20px;margin:0 0 4px 0;\">Schwab portfolio \u2014 ' + esc(s.dateLabel) + '</h1>');\nh.push('<p style=\"margin:0 0 16px 0;\">Total positions value: <strong>' + fmt(s.total) + '</strong>' + (s.liquidationValue !== null ? ' (liquidation value: ' + fmt(s.liquidationValue) + ')' : '') + '<br>Today: <strong>' + signed(s.dayPnl) + ' (' + s.dayPct.toFixed(2) + '%)</strong> &nbsp;\u00b7&nbsp; Positions: ' + s.positionCount + (s.cashBalance !== null ? '<br>Cash: ' + fmt(s.cashBalance) : '') + '</p>');\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Top holdings</h2>');\nh.push(tableHtml(topHoldings));\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Biggest movers today</h2>');\nh.push(tableHtml(moversUp.concat(moversDown)));\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Returns</h2>');\nh.push(returnsTxt ? proseToHtml(returnsTxt) : '<p style=\"margin:0 0 8px 0;\"><em>Unavailable this run.</em></p>');\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Income</h2>');\nh.push(incomeTxt ? proseToHtml(incomeTxt) : '<p style=\"margin:0 0 8px 0;\"><em>Unavailable this run.</em></p>');\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Tax &amp; costs</h2>');\nh.push(taxTxt ? proseToHtml(taxTxt) : '<p style=\"margin:0 0 8px 0;\"><em>Unavailable this run.</em></p>');\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Market</h2>');\nh.push(marketTxt ? proseToHtml(marketTxt) : '<p style=\"margin:0 0 8px 0;\"><em>Unavailable this run.</em></p>');\nif (missing.length) h.push('<p style=\"margin:0 0 8px 0;\"><strong>Note:</strong> the ' + esc(missing.join(', ')) + ' section(s) did not return text (Ollama did not respond). Check that Ollama is running and retry.</p>');\nh.push('<hr style=\"border:none;border-top:1px solid #ccc;margin:16px 0;\">');\nh.push('<h2 style=\"font-size:16px;margin:16px 0 8px 0;\">Full positions (' + s.positionCount + ')</h2>');\nh.push('<pre style=\"font-family:monospace;font-size:12px;background:#f6f6f6;padding:12px;white-space:pre-wrap;\">' + esc(s.rawBody.split('\\n').slice(5).join('\\n')) + '</pre>');\nh.push('<p style=\"font-size:12px;color:#666;\">v4 \u2014 analyst team (returns, income, tax &amp; costs, market); raw list above for reference. Weekly re-login needed when the refresh token hits its 7-day limit. Tax section is observations only, not tax advice.</p>');\nh.push('</div>');\nreturn [{ json: { emailSubject: s.emailSubject, emailBody: h.join('\\n') } }];"
+   }
+  },
+  {
+   "id": "send-email",
+   "name": "Email daily summary",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    3980,
+    300
+   ],
+   "parameters": {
+    "resource": "email",
+    "operation": "send",
+    "fromEmail": "christianmconroy@gmail.com",
+    "toEmail": "christianmconroy@gmail.com",
+    "subject": "={{ $json.emailSubject }}",
+    "emailFormat": "html",
+    "html": "={{ $json.emailBody }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "credentials": {
+    "smtp": {
+     "id": "3teWfaXrnwaj83Rs",
+     "name": "SMTP account"
+    }
+   }
+  }
+ ],
+ "pinData": {},
+ "settings": {
+  "timezone": "America/New_York"
+ }
 }
