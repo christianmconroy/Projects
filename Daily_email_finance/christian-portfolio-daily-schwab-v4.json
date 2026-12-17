@@ -451,35 +451,12 @@
      ]
     },
     "sendBody": true,
-    "contentType": "application/json",
-    "specifyBody": "keypair",
+    "contentType": "json",
+    "specifyBody": "json",
     "options": {
      "timeout": 300000
     },
-    "bodyParameters": {
-     "parameters": [
-      {
-       "name": "model",
-       "value": "gemma4:e2b-it-qat"
-      },
-      {
-       "name": "prompt",
-       "value": "= {{ $('Prepare analyst prompts').first().json.returnsPrompt }}"
-      },
-      {
-       "name": "stream",
-       "value": "= {{ false }}"
-      },
-      {
-       "name": "keep_alive",
-       "value": "= {{ 0 }}"
-      },
-      {
-       "name": "options",
-       "value": "= {{ { temperature: 0.2, num_ctx: 8192 } }}"
-      }
-     ]
-    }
+    "jsonBody": "={\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.returnsPrompt)}}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}"
    }
   },
   {
@@ -505,35 +482,12 @@
      ]
     },
     "sendBody": true,
-    "contentType": "application/json",
-    "specifyBody": "keypair",
+    "contentType": "json",
+    "specifyBody": "json",
     "options": {
      "timeout": 300000
     },
-    "bodyParameters": {
-     "parameters": [
-      {
-       "name": "model",
-       "value": "gemma4:e2b-it-qat"
-      },
-      {
-       "name": "prompt",
-       "value": "= {{ $('Prepare analyst prompts').first().json.incomePrompt }}"
-      },
-      {
-       "name": "stream",
-       "value": "= {{ false }}"
-      },
-      {
-       "name": "keep_alive",
-       "value": "= {{ 0 }}"
-      },
-      {
-       "name": "options",
-       "value": "= {{ { temperature: 0.2, num_ctx: 8192 } }}"
-      }
-     ]
-    }
+    "jsonBody": "={\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.incomePrompt)}}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}"
    }
   },
   {
@@ -559,35 +513,12 @@
      ]
     },
     "sendBody": true,
-    "contentType": "application/json",
-    "specifyBody": "keypair",
+    "contentType": "json",
+    "specifyBody": "json",
     "options": {
      "timeout": 300000
     },
-    "bodyParameters": {
-     "parameters": [
-      {
-       "name": "model",
-       "value": "gemma4:e2b-it-qat"
-      },
-      {
-       "name": "prompt",
-       "value": "= {{ $('Prepare analyst prompts').first().json.taxPrompt }}"
-      },
-      {
-       "name": "stream",
-       "value": "= {{ false }}"
-      },
-      {
-       "name": "keep_alive",
-       "value": "= {{ 0 }}"
-      },
-      {
-       "name": "options",
-       "value": "= {{ { temperature: 0.2, num_ctx: 8192 } }}"
-      }
-     ]
-    }
+    "jsonBody": "={\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.taxPrompt)}}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}"
    }
   },
   {
@@ -613,35 +544,12 @@
      ]
     },
     "sendBody": true,
-    "contentType": "application/json",
-    "specifyBody": "keypair",
+    "contentType": "json",
+    "specifyBody": "json",
     "options": {
      "timeout": 300000
     },
-    "bodyParameters": {
-     "parameters": [
-      {
-       "name": "model",
-       "value": "gemma4:e2b-it-qat"
-      },
-      {
-       "name": "prompt",
-       "value": "= {{ $('Prepare analyst prompts').first().json.marketPrompt }}"
-      },
-      {
-       "name": "stream",
-       "value": "= {{ false }}"
-      },
-      {
-       "name": "keep_alive",
-       "value": "= {{ 0 }}"
-      },
-      {
-       "name": "options",
-       "value": "= {{ { temperature: 0.2, num_ctx: 8192 } }}"
-      }
-     ]
-    }
+    "jsonBody": "={\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.marketPrompt)}}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}"
    }
   },
   {
