@@ -6,7 +6,7 @@
     [
      {
       "index": 0,
-      "node": "Prepare refresh",
+      "node": "Record trigger",
       "type": "main"
      }
     ]
@@ -122,57 +122,13 @@
     ]
    ]
   },
-  "Prepare analyst prompts": {
+  "Prepare prose request": {
    "main": [
     [
      {
-      "index": 0,
-      "node": "Performance analyst",
-      "type": "main"
-     }
-    ]
-   ]
-  },
-  "Performance analyst": {
-   "main": [
-    [
-     {
-      "index": 0,
-      "node": "Income analyst",
-      "type": "main"
-     }
-    ]
-   ]
-  },
-  "Income analyst": {
-   "main": [
-    [
-     {
-      "index": 0,
-      "node": "Tax & costs analyst",
-      "type": "main"
-     }
-    ]
-   ]
-  },
-  "Tax & costs analyst": {
-   "main": [
-    [
-     {
-      "index": 0,
-      "node": "News analyst",
-      "type": "main"
-     }
-    ]
-   ]
-  },
-  "News analyst": {
-   "main": [
-    [
-     {
-      "index": 0,
-      "node": "Considerations analyst",
-      "type": "main"
+      "node": "Claude prose",
+      "type": "main",
+      "index": 0
      }
     ]
    ]
@@ -247,7 +203,7 @@
    "main": [
     [
      {
-      "node": "Prepare analyst prompts",
+      "node": "Prepare prose request",
       "type": "main",
       "index": 0
      }
@@ -265,11 +221,33 @@
     ]
    ]
   },
-  "Considerations analyst": {
+  "Claude prose": {
    "main": [
     [
      {
       "node": "Build weekly email",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Manual trigger (webhook)": {
+   "main": [
+    [
+     {
+      "node": "Record trigger",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Record trigger": {
+   "main": [
+    [
+     {
+      "node": "Prepare refresh",
       "type": "main",
       "index": 0
      }
@@ -286,7 +264,7 @@
    "typeVersion": 1.2,
    "position": [
     240,
-    300
+    420
    ],
    "parameters": {
     "rule": {
@@ -310,7 +288,7 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    460,
+    680,
     300
    ],
    "parameters": {
@@ -323,7 +301,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    680,
+    900,
     300
    ],
    "parameters": {
@@ -366,7 +344,7 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    900,
+    1120,
     300
    ],
    "parameters": {
@@ -379,7 +357,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    1120,
+    1340,
     300
    ],
    "parameters": {
@@ -403,7 +381,7 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    1340,
+    1560,
     300
    ],
    "parameters": {
@@ -416,7 +394,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    1560,
+    1780,
     300
    ],
    "parameters": {
@@ -440,7 +418,7 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    1780,
+    2000,
     300
    ],
    "parameters": {
@@ -453,7 +431,7 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    2220,
+    2440,
     300
    ],
    "parameters": {
@@ -466,7 +444,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    2440,
+    2660,
     300
    ],
    "onError": "continueRegularOutput",
@@ -493,7 +471,7 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    2660,
+    2880,
     300
    ],
    "parameters": {
@@ -501,140 +479,16 @@
    }
   },
   {
-   "id": "prepare-analyst-prompts",
-   "name": "Prepare analyst prompts",
+   "id": "prepare-prose-request",
+   "name": "Prepare prose request",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
-   "position": [
-    4200,
-    300
-   ],
-   "parameters": {
-    "jsCode": "// Build the five WEEKLY analyst prompts. Every figure is computed in earlier\n// Code nodes and handed over PRE-FORMATTED (\"$1,234.56\", \"12.34%\") so the\n// model only copies text - it does no arithmetic. Edit the guardrail text\n// here. No analyst ever sees the full positions list.\nconst c = $('Categorize holdings').first().json;\nconst q = $('Parse quotes').first().json;\nconst k = $('Weekly checks').first().json;\nconst n = $('Prepare news').first().json;\nconst fmt = function (x) { return (x < 0 ? '-' : '') + '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\nconst pct = function (x) { return (Math.round(x * 100) / 100).toFixed(2) + '%'; };\nconst orNull = function (x, f) { return (x === null || x === undefined) ? null : f(x); };\nconst pos = function (p) { return { symbol: p.symbol, value: fmt(p.value), unrealizedGainLoss: fmt(p.unrealizedPnl), unrealizedPct: pct(p.unrealizedPct) }; };\n\nconst RULES = 'RULES: This is one section of a WEEKLY portfolio email written for the account owner. Use ONLY the exact figures and text in the data below. Do NOT do any arithmetic: do not add, subtract, multiply, average, round, convert or compare numbers yourself - every total and comparison you need is already provided, so copy it exactly as written, including the cents. Never invent a figure, holding, price, event or news item. If a value is null, a list is empty, or the data says something is unavailable, say so plainly and move on. Write plain prose in at most two short paragraphs, under 170 words: no bullet points, no markdown, no headings. Do not tell the reader to buy, sell or hold anything; describe observations only.';\nconst allocationText = c.allocation.map(function (a) { return a.label + ' ' + pct(a.pct); }).join('; ');\n\n// ---- 1. Performance\nconst performancePrompt = [ RULES,\n  'You are the PERFORMANCE analyst. Cover: (1) the best and worst positions SINCE PURCHASE by unrealized percent, (2) what is driving returns - use the top contributors and detractors in dollars and the allocation mix, (3) how the portfolio tracked SPY and QQQ over the period, using the provided comparison sentences word for word in substance. If no prior-week comparison exists, say plainly that week-over-week comparison starts next week. Do not discuss single-day moves.',\n  'Data (JSON):',\n  JSON.stringify({\n    weekOverWeek: k.standing.hasPrior ? k.standing.changeText : k.standing.note,\n    versusSPY: k.standing.spyText, versusQQQ: k.standing.qqqText,\n    allocationMix: allocationText,\n    bestSincePurchase: k.performance.best.map(pos), worstSincePurchase: k.performance.worst.map(pos),\n    topContributorsInDollars: k.performance.topContributors.map(pos), topDetractorsInDollars: k.performance.topDetractors.map(pos),\n    positionsWithoutCostBasis: k.tax.positionsWithoutCostBasis\n  })\n].join('\\n');\n\n// ---- 2. Income\nconst yieldVsSpy = (q.portfolioYieldPct !== null && q.benchmarks.SPY.divYield !== null)\n  ? 'Portfolio yield (holdings with a known yield) is ' + pct(q.portfolioYieldPct) + '; SPY yield is ' + pct(q.benchmarks.SPY.divYield) + '.'\n  : 'A portfolio-versus-SPY yield comparison is unavailable (a yield is missing).';\nconst incomePrompt = [ RULES,\n  q.quotesOk\n    ? 'You are the INCOME analyst. Cover: (1) estimated annual dividend income, (2) portfolio yield versus SPY - use the provided sentence, (3) the top dividend payers by annual dollars, (4) coverage: say how much of the portfolio the known yields cover, and that holdings without a yield are UNKNOWN, not zero and not estimated.'\n    : 'You are the INCOME analyst. The Schwab quotes call failed, so no dividend yields are available this week. Say plainly that income analysis is unavailable this week and do not state any yield or income figure.',\n  'Data (JSON):',\n  JSON.stringify(q.quotesOk ? {\n    estimatedAnnualIncome: fmt(q.totalAnnualIncome), yieldComparison: yieldVsSpy,\n    topPayersByAnnualDollars: q.topPayers.map(function (h) { return { symbol: h.symbol, annualIncome: fmt(h.annualIncome), yield: pct(h.divYield), value: fmt(h.value) }; }),\n    coverage: 'Yields were known for ' + q.yieldsAvailable + ' of the top ' + q.holdingsQuoted + ' holdings, covering ' + pct(q.incomeCoveragePct) + ' of total portfolio value. ' + q.holdingsNotQuoted + ' smaller holdings (' + fmt(q.valueNotQuoted) + ') were not queried.',\n    symbolsWithUnknownYield: q.yieldsMissing\n  } : { quotesFailed: true })\n].join('\\n');\n\n// ---- 3. Tax & costs\nconst taxPrompt = [ RULES,\n  'You are the TAX & COSTS analyst. Cover: (1) the unrealized gain/loss posture (total gains, total losses, net), (2) tax-loss harvesting candidates with their dollar losses - if the list is empty, say none meet the threshold, (3) annual expense-ratio drag in dollars, and that expense ratios are known only for the holdings listed (the others are unknown, not zero). Mention that wash-sale rules are not evaluated. Do not recommend specific trades. End with this exact line: Observations only, not tax advice.',\n  'Data (JSON):',\n  JSON.stringify({\n    totalUnrealizedGain: fmt(k.tax.totalUnrealizedGain), totalUnrealizedLoss: fmt(k.tax.totalUnrealizedLoss), netUnrealized: fmt(k.tax.netUnrealized),\n    positionsWithoutCostBasis: k.tax.positionsWithoutCostBasis,\n    harvestThreshold: 'loss of at least ' + fmt(k.tax.harvest.minLoss) + ' per holding',\n    harvestCandidateCount: k.tax.harvest.count, harvestCombinedLoss: fmt(k.tax.harvest.totalLoss),\n    largestHarvestCandidates: k.tax.harvest.candidates.map(pos),\n    knownAnnualExpenseTotal: fmt(k.expenses.annualTotal),\n    expenseRatioCoverage: k.expenses.rowCount + ' holdings have a known ratio, covering ' + orNull(k.expenses.coveredPct, pct) + ' of the portfolio; ' + k.expenses.unknownCount + ' non-cash holdings have an unknown ratio.',\n    blendedKnownExpenseRatio: orNull(k.expenses.blendedPct, pct),\n    largestKnownCosts: k.expenses.rows.map(function (r) { return { symbol: r.symbol, ratio: r.ratioPct + '%', annualCost: fmt(r.annualCost) }; })\n  })\n].join('\\n');\n\n// ---- 4. News: the model writes ONLY a one-line relevance note per item.\n// Headline, source and date are printed by the email builder from the feed.\nconst newsPrompt = [ RULES,\n  n.newsItems.length\n    ? 'You are the NEWS analyst. Below are numbered headlines fetched this week. For EACH item write exactly one line in this format: N | one sentence (max 30 words) on why it may matter to my holdings, based only on the headline, the feed summary and my allocation. Use hedged language (may, could). This is interpretation: do not state new facts, do not add any detail that is not in the headline or summary, do not predict prices, and do not suggest buying or selling. Output only the lines, nothing else.'\n    : 'You are the NEWS analyst. No relevant headlines were fetched this week. Reply with exactly: NONE',\n  'Data (JSON):',\n  JSON.stringify({\n    myAllocation: allocationText,\n    myTopHoldings: k.topHoldings.slice(0, 5).map(function (h) { return h.symbol + ' ' + pct(h.weightPct); }),\n    headlines: n.newsItems.map(function (x) { return { n: x.n, headline: x.headline, source: x.source, date: x.date, feedSummary: x.summary }; })\n  })\n].join('\\n');\n\n// ---- 5. Worth considering: prose around the deterministic triggers.\nconst considerationsPrompt = [ RULES,\n  k.considerations.length\n    ? 'You are the PLANNING analyst. Below are items flagged by deterministic checks, each with exact figures. Rewrite them as short prose (at most two sentences per item), keeping every dollar figure and percentage exactly as given. Where a provided headline clearly relates to an item, you may mention it and name its source - otherwise do not mention news. Phrase each as something worth reviewing, never as an instruction to trade, and say nothing about items that are not listed.'\n    : 'You are the PLANNING analyst. No checks were triggered this week. Reply with exactly: NONE',\n  'Data (JSON):',\n  JSON.stringify({\n    flaggedItems: k.considerations.map(function (x) { return x.text; }),\n    headlines: n.newsItems.map(function (x) { return { headline: x.headline, source: x.source, date: x.date }; })\n  })\n].join('\\n');\nreturn [{ json: { performancePrompt: performancePrompt, incomePrompt: incomePrompt, taxPrompt: taxPrompt, newsPrompt: newsPrompt, considerationsPrompt: considerationsPrompt } }];\n"
-   }
-  },
-  {
-   "id": "performance-analyst",
-   "name": "Performance analyst",
-   "type": "n8n-nodes-base.httpRequest",
-   "typeVersion": 4.2,
    "position": [
     4420,
     300
    ],
-   "onError": "continueRegularOutput",
    "parameters": {
-    "method": "POST",
-    "url": "http://host.docker.internal:11434/api/generate",
-    "sendHeaders": true,
-    "headerParameters": {
-     "parameters": [
-      {
-       "name": "Content-Type",
-       "value": "application/json"
-      }
-     ]
-    },
-    "sendBody": true,
-    "contentType": "json",
-    "specifyBody": "json",
-    "options": {
-     "timeout": 300000
-    },
-    "jsonBody": "={\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.performancePrompt)}}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}"
-   }
-  },
-  {
-   "id": "income-analyst",
-   "name": "Income analyst",
-   "type": "n8n-nodes-base.httpRequest",
-   "typeVersion": 4.2,
-   "position": [
-    4640,
-    300
-   ],
-   "onError": "continueRegularOutput",
-   "parameters": {
-    "method": "POST",
-    "url": "http://host.docker.internal:11434/api/generate",
-    "sendHeaders": true,
-    "headerParameters": {
-     "parameters": [
-      {
-       "name": "Content-Type",
-       "value": "application/json"
-      }
-     ]
-    },
-    "sendBody": true,
-    "contentType": "json",
-    "specifyBody": "json",
-    "options": {
-     "timeout": 300000
-    },
-    "jsonBody": "={\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.incomePrompt)}}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}"
-   }
-  },
-  {
-   "id": "tax-analyst",
-   "name": "Tax & costs analyst",
-   "type": "n8n-nodes-base.httpRequest",
-   "typeVersion": 4.2,
-   "position": [
-    4860,
-    300
-   ],
-   "onError": "continueRegularOutput",
-   "parameters": {
-    "method": "POST",
-    "url": "http://host.docker.internal:11434/api/generate",
-    "sendHeaders": true,
-    "headerParameters": {
-     "parameters": [
-      {
-       "name": "Content-Type",
-       "value": "application/json"
-      }
-     ]
-    },
-    "sendBody": true,
-    "contentType": "json",
-    "specifyBody": "json",
-    "options": {
-     "timeout": 300000
-    },
-    "jsonBody": "={\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.taxPrompt)}}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}"
-   }
-  },
-  {
-   "id": "news-analyst",
-   "name": "News analyst",
-   "type": "n8n-nodes-base.httpRequest",
-   "typeVersion": 4.2,
-   "position": [
-    5080,
-    300
-   ],
-   "onError": "continueRegularOutput",
-   "parameters": {
-    "method": "POST",
-    "url": "http://host.docker.internal:11434/api/generate",
-    "sendHeaders": true,
-    "headerParameters": {
-     "parameters": [
-      {
-       "name": "Content-Type",
-       "value": "application/json"
-      }
-     ]
-    },
-    "sendBody": true,
-    "contentType": "json",
-    "specifyBody": "json",
-    "options": {
-     "timeout": 300000
-    },
-    "jsonBody": "={\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.newsPrompt)}}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}"
+    "jsCode": "// Build ONE Claude Messages API request that writes every prose section.\n// Every figure is computed in earlier Code nodes and passed PRE-FORMATTED\n// (\"$1,234.56\", \"12.34%\"), so the model only copies text. The request body is\n// returned as an object; the \"Claude prose\" node sends it. The API key is NOT\n// here - the HTTP node reads it from the ANTHROPIC_API_KEY env var.\n// allowedFigures lists every number present in the data; the email builder\n// rejects any prose that cites a $ or % figure outside this list.\nconst MODEL = 'claude-sonnet-5-5';\nconst c = $('Categorize holdings').first().json;\nconst q = $('Parse quotes').first().json;\nconst k = $('Weekly checks').first().json;\nconst n = $('Prepare news').first().json;\nconst fmt = function (x) { return (x < 0 ? '-' : '') + '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\nconst pct = function (x) { return (Math.round(x * 100) / 100).toFixed(2) + '%'; };\nconst orNull = function (x, f) { return (x === null || x === undefined) ? null : f(x); };\nconst pos = function (p) { return { symbol: p.symbol, value: fmt(p.value), unrealizedGainLoss: fmt(p.unrealizedPnl), unrealizedPct: pct(p.unrealizedPct) }; };\nconst allocationText = c.allocation.map(function (a) { return a.label + ' ' + pct(a.pct); }).join('; ');\nconst yieldVsSpy = (q.portfolioYieldPct !== null && q.benchmarks.SPY.divYield !== null)\n  ? 'Portfolio yield (holdings with a known yield) is ' + pct(q.portfolioYieldPct) + '; SPY yield is ' + pct(q.benchmarks.SPY.divYield) + '.'\n  : 'A portfolio-versus-SPY yield comparison is unavailable (a yield is missing).';\n\nconst SYSTEM = 'You write the prose sections of a WEEKLY portfolio email for the account owner. You receive verified data as JSON. Rules: ' +\n  '(1) Use ONLY figures that appear in the data, copied exactly as written - dollar amounts with cents, percentages with two decimals. Never do arithmetic: do not add, subtract, average, round, convert, rank or compare numbers yourself; every total and comparison you need is already provided as a field or sentence. ' +\n  '(2) Never invent a holding, price, event, cause or news item. For news, use only the supplied headlines and feed summaries and add no facts of your own. ' +\n  '(3) If a value is null, a list is empty, or the data says something is unavailable, say so plainly and move on. ' +\n  '(4) Label judgment as judgment, using hedged language (may, could). ' +\n  '(5) Observations only: never recommend buying, selling, holding or any trade, and give no tax or financial advice. ' +\n  '(6) Plain prose only: no markdown, no bullet points, no headings. Each prose section is at most two short paragraphs, under 170 words, paragraphs separated by a blank line.';\n\nconst incomeInstruction = q.quotesOk\n  ? 'income: estimated annual dividend income; portfolio yield versus SPY (use the provided sentence); the top payers by annual dollars; and coverage - how much of the portfolio the known yields cover, stating that holdings with no yield are UNKNOWN, not zero and not estimated.'\n  : 'income: the Schwab quotes call failed this week, so say plainly that income analysis is unavailable this week and state no yield or income figure.';\nconst instructions = [\n  'Write the sections below. Return only the JSON object required by the schema.',\n  'performance: best and worst positions SINCE PURCHASE by unrealized percent; what is driving returns (use the top contributors and detractors in dollars and the allocation mix); how the portfolio tracked SPY and QQQ over the period, using the provided comparison sentences. If no prior-week comparison exists, say week-over-week comparison starts next week. Do not discuss single-day moves.',\n  incomeInstruction,\n  'tax_costs: unrealized gain/loss posture (gains, losses, net); tax-loss harvesting candidates with their dollar losses (if none meet the threshold, say so); annual expense-ratio drag in dollars, noting that ratios are known only for the holdings listed and are unknown (not zero) for the rest; mention that wash-sale rules are not evaluated. Do not add a disclaimer line - one is appended automatically.',\n  n.newsItems.length\n    ? 'news: one entry per headline, using its number n. relevance is ONE sentence (max 30 words) on why it may matter to this portfolio, based only on the headline, the feed summary and the allocation. It is interpretation: state no new facts and no price predictions.'\n    : 'news: no headlines were fetched this week, so return an empty array.',\n  k.considerations.length\n    ? 'considerations: rewrite each flagged item as short prose (at most two sentences per item), keeping every dollar figure and percentage exactly as given. Mention a supplied headline only where it clearly relates to an item, naming its source. Phrase each as something worth reviewing, never as an instruction to trade, and say nothing about items not listed.'\n    : 'considerations: nothing was flagged, so return an empty string.'\n].join('\\n');\n\nconst data = {\n  weekOverWeek: k.standing.hasPrior ? k.standing.changeText : k.standing.note,\n  versusSPY: k.standing.spyText, versusQQQ: k.standing.qqqText,\n  allocationMix: allocationText,\n  bestSincePurchase: k.performance.best.map(pos), worstSincePurchase: k.performance.worst.map(pos),\n  topContributorsInDollars: k.performance.topContributors.map(pos), topDetractorsInDollars: k.performance.topDetractors.map(pos),\n  positionsWithoutCostBasis: k.tax.positionsWithoutCostBasis,\n  income: q.quotesOk ? {\n    estimatedAnnualIncome: fmt(q.totalAnnualIncome), yieldComparison: yieldVsSpy,\n    topPayersByAnnualDollars: q.topPayers.map(function (h) { return { symbol: h.symbol, annualIncome: fmt(h.annualIncome), yield: pct(h.divYield), value: fmt(h.value) }; }),\n    coverage: 'Yields were known for ' + q.yieldsAvailable + ' of the top ' + q.holdingsQuoted + ' holdings, covering ' + pct(q.incomeCoveragePct) + ' of total portfolio value. ' + q.holdingsNotQuoted + ' smaller holdings (' + fmt(q.valueNotQuoted) + ') were not queried.',\n    symbolsWithUnknownYield: q.yieldsMissing\n  } : { quotesFailed: true },\n  tax: {\n    totalUnrealizedGain: fmt(k.tax.totalUnrealizedGain), totalUnrealizedLoss: fmt(k.tax.totalUnrealizedLoss), netUnrealized: fmt(k.tax.netUnrealized),\n    harvestThreshold: 'loss of at least ' + fmt(k.tax.harvest.minLoss) + ' per holding',\n    harvestCandidateCount: k.tax.harvest.count, harvestCombinedLoss: fmt(k.tax.harvest.totalLoss),\n    largestHarvestCandidates: k.tax.harvest.candidates.map(pos),\n    knownAnnualExpenseTotal: fmt(k.expenses.annualTotal),\n    expenseRatioCoverage: k.expenses.rowCount + ' holdings have a known ratio, covering ' + orNull(k.expenses.coveredPct, pct) + ' of the portfolio; ' + k.expenses.unknownCount + ' non-cash holdings have an unknown ratio.',\n    blendedKnownExpenseRatio: orNull(k.expenses.blendedPct, pct),\n    largestKnownCosts: k.expenses.rows.map(function (r) { return { symbol: r.symbol, ratio: r.ratioPct + '%', annualCost: fmt(r.annualCost) }; })\n  },\n  headlines: n.newsItems.map(function (x) { return { n: x.n, headline: x.headline, source: x.source, date: x.date, feedSummary: x.summary }; }),\n  topHoldings: k.topHoldings.slice(0, 5).map(function (h) { return h.symbol + ' ' + pct(h.weightPct); }),\n  flaggedItems: k.considerations.map(function (x) { return x.text; }),\n  thresholds: 'Concentration flag: ' + k.thresholds.concentrationPct + '% of the portfolio. Idle-cash flag: ' + k.thresholds.idleCashPct + '%.'\n};\nconst userContent = instructions + '\\n\\nData (JSON):\\n' + JSON.stringify(data);\n\n// Every number present in the data (and instructions) - prose may cite only these.\nconst allowed = {};\n(userContent.match(/\\d[\\d,]*(?:\\.\\d+)?/g) || []).forEach(function (t) {\n  const v = parseFloat(t.replace(/,/g, ''));\n  if (isFinite(v)) allowed[(Math.round(v * 100) / 100).toFixed(2)] = true;\n});\n\nconst schema = {\n  type: 'object',\n  properties: {\n    performance: { type: 'string' },\n    income: { type: 'string' },\n    tax_costs: { type: 'string' },\n    news: { type: 'array', items: { type: 'object', properties: { n: { type: 'integer' }, relevance: { type: 'string' } }, required: ['n', 'relevance'], additionalProperties: false } },\n    considerations: { type: 'string' }\n  },\n  required: ['performance', 'income', 'tax_costs', 'news', 'considerations'],\n  additionalProperties: false\n};\nconst requestBody = {\n  model: MODEL,\n  max_tokens: 8000,\n  system: SYSTEM,\n  output_config: { effort: 'medium', format: { type: 'json_schema', schema: schema } },\n  messages: [{ role: 'user', content: userContent }]\n};\nreturn [{ json: { requestBody: requestBody, allowedFigures: Object.keys(allowed).map(Number) } }];\n"
    }
   },
   {
@@ -643,11 +497,11 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    5520,
+    4860,
     300
    ],
    "parameters": {
-    "jsCode": "// Build the WEEKLY email as email-safe HTML (tables + inline CSS; no JS, no\n// SVG, no images). Every number is printed from verified Code-node output;\n// model text is limited to prose and one-line news relevance notes, and is\n// HTML-escaped. Bar charts are CSS table bars, scaled in code and labeled\n// with their values. There is no full positions list in this email.\nconst c = $('Categorize holdings').first().json;\nconst q = $('Parse quotes').first().json;\nconst snap = $('Weekly snapshot').first().json;\nconst k = $('Weekly checks').first().json;\nconst n = $('Prepare news').first().json;\nconst esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;'); };\nconst fmt = function (x) { return (x < 0 ? '-' : '') + '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\nconst pct = function (x) { return (Math.round(x * 100) / 100).toFixed(2) + '%'; };\nconst sgnD = function (x) { return (x < 0 ? '-' : '+') + '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\nconst sgnP = function (x) { return (x < 0 ? '' : '+') + (Math.round(x * 100) / 100).toFixed(2) + '%'; };\nconst iso = $('Summarize positions').first().json.isoDate;\nconst dateLong = new Date(Date.parse(iso + 'T12:00:00Z')).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });\nconst dateShort = new Date(Date.parse(iso + 'T12:00:00Z')).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });\nfunction sectionText(nodeName) {\n  try { const j = $(nodeName).first().json || {}; if (typeof j.response === 'string') return j.response.trim(); } catch (e) { return ''; }\n  return '';\n}\nconst P = 'margin:0 0 8px 0;';\nfunction prose(txt) {\n  return esc(txt).split('\\n').map(function (l) { return l.trim(); }).filter(function (l) { return l.length > 0; }).map(function (l) { return '<p style=\"' + P + '\">' + l + '</p>'; }).join('');\n}\nconst unavailable = '<p style=\"' + P + '\"><em>Unavailable this week (the analyst did not return text).</em></p>';\nconst h2 = function (t) { return '<h2 style=\"font-size:16px;margin:24px 0 8px 0;padding-top:12px;border-top:1px solid #ddd;color:#191919;\">' + esc(t) + '</h2>'; };\nconst small = function (t) { return '<p style=\"font-size:12px;color:#666666;margin:6px 0 0 0;\">' + t + '</p>'; };\n\n// CSS horizontal bar: label | bar (width = value / scaleMax) | value text.\nconst BAR = '#257de0', BAR_FLAG = '#dc3c3d', TRACK = '#efefef';\nfunction barRow(label, value, scaleMax, valueText, flagged) {\n  let w = scaleMax > 0 ? Math.round(value / scaleMax * 1000) / 10 : 0;\n  if (value > 0 && w < 1) w = 1;\n  if (w > 100) w = 100;\n  const color = flagged ? BAR_FLAG : BAR;\n  const fill = '<td width=\"' + w + '%\" bgcolor=\"' + color + '\" style=\"background:' + color + ';height:14px;line-height:14px;font-size:1px;\">&nbsp;</td>';\n  const rest = w < 100 ? '<td bgcolor=\"' + TRACK + '\" style=\"background:' + TRACK + ';height:14px;line-height:14px;font-size:1px;\">&nbsp;</td>' : '';\n  return '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;table-layout:fixed;margin:0 0 6px 0;\"><tr>' +\n    '<td style=\"width:150px;font-size:13px;padding-right:8px;white-space:nowrap;color:#191919;\">' + esc(label) + '</td>' +\n    '<td style=\"padding:0;\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;\"><tr>' + fill + rest + '</tr></table></td>' +\n    '<td style=\"width:210px;font-size:13px;text-align:right;padding-left:8px;white-space:nowrap;color:#191919;\">' + valueText + '</td></tr></table>';\n}\n\nconst h = [];\nh.push('<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#191919;max-width:680px;\">');\nh.push('<h1 style=\"font-size:20px;margin:0 0 2px 0;\">Weekly portfolio review</h1>');\nh.push('<p style=\"margin:0 0 8px 0;color:#666666;\">Week ending ' + esc(dateLong) + ' &middot; Schwab</p>');\n\n// 1. Where you stand (fully deterministic prose)\nh.push(h2('Where you stand'));\nh.push('<p style=\"font-size:26px;font-weight:bold;margin:0 0 8px 0;\">' + fmt(c.portfolioValue) + '</p>');\nconst st = k.standing;\nconst cashSentence = c.cashBalance === null\n  ? 'Account cash was not returned by Schwab this week.'\n  : 'Account cash is ' + fmt(c.cashBalance) + ' (' + pct(c.portfolioValue ? c.cashBalance / c.portfolioValue * 100 : 0) + ' of the portfolio).';\nconst stand = [];\nstand.push('Total portfolio value is ' + fmt(c.portfolioValue) + ' across ' + c.positions.length + ' positions. ' + cashSentence);\nif (st.hasPrior) {\n  stand.push(st.changeText || '');\n  stand.push(st.spyText + ' ' + st.qqqText);\n  if (st.cashText) stand.push(st.cashText);\n} else {\n  stand.push(st.note);\n}\nstand.forEach(function (t) { h.push('<p style=\"' + P + '\">' + esc(t) + '</p>'); });\n\n// 2. Allocation\nh.push(h2('Allocation'));\nc.allocation.forEach(function (a) { h.push(barRow(a.label, a.pct, 100, pct(a.pct) + ' &middot; ' + fmt(a.value), false)); });\nh.push(small('Bars are drawn on a 0&ndash;100% scale. Percentages are of total portfolio value including cash.'));\nif (c.uncategorized.length) {\n  h.push(small('Not in the category map, so counted as Other (' + fmt(c.uncategorizedValue) + '): ' + c.uncategorized.slice(0, 15).map(function (u) { return esc(u.symbol) + ' ' + fmt(u.value); }).join(', ') + (c.uncategorized.length > 15 ? ', and ' + (c.uncategorized.length - 15) + ' more' : '') + '. Add them to the map in the &ldquo;Categorize holdings&rdquo; node.'));\n}\n\n// 3. Top 10 holdings\nh.push(h2('Top 10 holdings'));\nconst maxW = k.topHoldings.reduce(function (m, x) { return Math.max(m, x.weightPct); }, 0);\nk.topHoldings.forEach(function (x) {\n  h.push(barRow(x.symbol, x.weightPct, maxW, fmt(x.value) + ' &middot; ' + pct(x.weightPct) + (x.over10 ? ' <strong style=\"color:#dc3c3d;\">&#9650; over ' + k.thresholds.concentrationPct + '%</strong>' : ''), x.over10));\n});\nh.push(small('Weights are % of total portfolio value; bars are scaled to the largest holding shown.'));\n\n// 4. Performance\nh.push(h2('Performance'));\nconst perfTxt = sectionText('Performance analyst');\nh.push(perfTxt ? prose(perfTxt) : unavailable);\n\n// 5. Income\nh.push(h2('Income'));\nif (q.quotesOk && q.topPayers.length) {\n  const maxI = q.topPayers.reduce(function (m, x) { return Math.max(m, x.annualIncome); }, 0);\n  q.topPayers.forEach(function (x) { h.push(barRow(x.symbol, x.annualIncome, maxI, fmt(x.annualIncome) + '/yr &middot; ' + pct(x.divYield) + ' yield', false)); });\n  h.push(small('Top dividend payers by estimated annual dollars (yield &times; value), among the top ' + q.holdingsQuoted + ' holdings. Total known: ' + fmt(q.totalAnnualIncome) + '. Holdings with no yield from Schwab are unknown, not zero.'));\n} else if (!q.quotesOk) {\n  h.push('<p style=\"' + P + '\">Schwab quotes were unavailable this week, so no income figures are shown.</p>');\n} else {\n  h.push('<p style=\"' + P + '\">No dividend payers found among the holdings queried.</p>');\n}\nconst incTxt = sectionText('Income analyst');\nh.push(incTxt ? prose(incTxt) : unavailable);\n\n// 6. Tax & costs\nh.push(h2('Tax & costs'));\nconst taxTxt = sectionText('Tax & costs analyst');\nh.push(taxTxt ? prose(taxTxt) : unavailable);\nh.push(small('Expense ratios are known for ' + k.expenses.rowCount + ' holdings' + (k.expenses.unknownCount ? '; unknown for ' + k.expenses.unknownCount + ' non-cash holdings' + (k.expenses.unknownLargest.length ? ' (largest: ' + k.expenses.unknownLargest.map(function (u) { return esc(u.symbol) + ' ' + fmt(u.value); }).join(', ') + ')' : '') + '. Add ratios in the &ldquo;Weekly checks&rdquo; node.' : '.')));\n\n// 7. This week in markets\nh.push(h2('This week in markets'));\nconst newsTxt = sectionText('News analyst');\nconst notes = {};\nnewsTxt.split('\\n').forEach(function (line) {\n  const m = line.match(/^\\s*\\**(\\d+)\\**\\s*[|:.)\\-]\\s*(.+)$/);\n  if (m) notes[m[1]] = m[2].replace(/^\\s*\\**interpretation:?\\**\\s*/i, '').trim();\n});\nif (n.newsItems.length) {\n  n.newsItems.forEach(function (x) {\n    const title = x.link ? '<a href=\"' + esc(x.link) + '\" style=\"color:#1757ac;\">' + esc(x.headline) + '</a>' : esc(x.headline);\n    h.push('<div style=\"margin:0 0 12px 0;\"><div style=\"font-weight:bold;\">' + title + '</div>' +\n      '<div style=\"font-size:12px;color:#666666;\">Source: ' + esc(x.source) + ' &middot; ' + esc(x.date) + '</div>' +\n      (x.summary ? '<div style=\"font-size:13px;margin-top:2px;\"><span style=\"color:#666666;\">Per the source:</span> ' + esc(x.summary) + '</div>' : '') +\n      '<div style=\"font-size:13px;margin-top:2px;\"><span style=\"color:#666666;\"><em>Interpretation (not from the source):</em></span> ' + (notes[String(x.n)] ? esc(notes[String(x.n)]) : '<em>no relevance note was generated.</em>') + '</div></div>');\n  });\n} else {\n  h.push('<p style=\"' + P + '\">No relevant market headlines were found in the last ' + n.windowDays + ' days.</p>');\n}\nconst failedFeeds = n.feedStatus.filter(function (f) { return !f.fetched; }).map(function (f) { return f.source; });\nif (failedFeeds.length) h.push(small('Feed(s) unavailable this week: ' + esc(failedFeeds.join(', ')) + '.'));\nh.push(small('Headlines come from public RSS feeds (last ' + n.windowDays + ' days), filtered for relevance to broad markets and your top holdings. Interpretation lines are informational, not recommendations.'));\n\n// 8. Worth considering\nh.push(h2('Worth considering'));\nif (!k.considerations.length) {\n  h.push('<p style=\"' + P + '\">Nothing needs attention this week.</p>');\n} else {\n  const consTxt = sectionText('Considerations analyst');\n  if (consTxt && !/^\\s*NONE\\s*$/i.test(consTxt)) {\n    h.push(prose(consTxt));\n  } else {\n    h.push('<p style=\"' + P + '\"><em>Narrative unavailable; the checks that triggered:</em></p>');\n    k.considerations.forEach(function (x) { h.push('<p style=\"' + P + '\">' + esc(x.text) + '</p>'); });\n  }\n}\n\nh.push('<hr style=\"border:none;border-top:1px solid #ccc;margin:24px 0 8px 0;\">');\nconst wkCount = snap.snapshotsKept;\nh.push(small('Weekly review &middot; v5. Snapshots stored: ' + wkCount + (snap.stored ? '' : ' (this run was not stored)') + '. Benchmark moves are price changes only. Observations only, not tax advice. Schwab refresh tokens expire after 7 days; re-authorize if the weekly run reports a token failure.'));\nh.push('</div>');\n\nconst subject = 'Weekly portfolio review \u2014 ' + dateShort + ': ' + fmt(c.portfolioValue) + (st.hasPrior && snap.wow.valuePct !== null ? ' (' + sgnD(snap.wow.valueChange) + ', ' + sgnP(snap.wow.valuePct) + ' vs last snapshot)' : ' (first snapshot)');\nreturn [{ json: { emailSubject: subject, emailBody: h.join('\\n') } }];\n"
+    "jsCode": "// Build the WEEKLY email as email-safe HTML (tables + inline CSS; no JS, no\n// SVG, no images). Every number is printed from verified Code-node output;\n// model text is limited to prose and one-line news relevance notes, and is\n// HTML-escaped. Bar charts are CSS table bars, scaled in code and labeled\n// with their values. There is no full positions list in this email.\nconst c = $('Categorize holdings').first().json;\nconst q = $('Parse quotes').first().json;\nconst snap = $('Weekly snapshot').first().json;\nconst k = $('Weekly checks').first().json;\nconst n = $('Prepare news').first().json;\nconst esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;'); };\nconst fmt = function (x) { return (x < 0 ? '-' : '') + '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\nconst pct = function (x) { return (Math.round(x * 100) / 100).toFixed(2) + '%'; };\nconst sgnD = function (x) { return (x < 0 ? '-' : '+') + '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\nconst sgnP = function (x) { return (x < 0 ? '' : '+') + (Math.round(x * 100) / 100).toFixed(2) + '%'; };\nconst iso = $('Summarize positions').first().json.isoDate;\nconst dateLong = new Date(Date.parse(iso + 'T12:00:00Z')).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });\nconst dateShort = new Date(Date.parse(iso + 'T12:00:00Z')).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });\n// ---- Prose: ONE structured response from the \"Claude prose\" node. Any failure\n// (API error, refusal, truncation, bad JSON) leaves prose null; the email then\n// sends with deterministic sections and a note. Prose citing a $ or % figure\n// that is not in the verified data is withheld section by section.\nconst MODEL_NAME = $('Prepare prose request').first().json.requestBody.model;\nconst allowedSet = {};\n($('Prepare prose request').first().json.allowedFigures || []).forEach(function (v) { allowedSet[(Math.round(v * 100) / 100).toFixed(2)] = true; });\nfunction figuresOk(text) {\n  const t = String(text || '');\n  const found = (t.match(/\\$\\s?\\d[\\d,]*(?:\\.\\d+)?/g) || []).concat(t.match(/\\d[\\d,]*(?:\\.\\d+)?\\s?%/g) || []);\n  return found.every(function (f) {\n    const v = parseFloat(f.replace(/[^0-9.]/g, ''));\n    return isFinite(v) && allowedSet[(Math.round(v * 100) / 100).toFixed(2)] === true;\n  });\n}\nlet prose = null;\nlet proseNote = '';\ntry {\n  const r = $('Claude prose').first().json || {};\n  if (r.error) {\n    const msg = typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error));\n    proseNote = 'the Claude API call failed (' + String(msg).slice(0, 140) + ')';\n  } else if (r.stop_reason === 'refusal') {\n    proseNote = 'the Claude API declined the request';\n  } else if (r.stop_reason === 'max_tokens') {\n    proseNote = 'the Claude response was cut off';\n  } else {\n    const text = (Array.isArray(r.content) ? r.content : []).filter(function (b) { return b && b.type === 'text'; }).map(function (b) { return b.text; }).join('');\n    if (!text) throw new Error('empty');\n    const o = JSON.parse(text);\n    if (typeof o.performance !== 'string' || typeof o.income !== 'string' || typeof o.tax_costs !== 'string' || typeof o.considerations !== 'string' || !Array.isArray(o.news)) throw new Error('shape');\n    prose = o;\n  }\n} catch (e) {\n  proseNote = proseNote || 'the Claude response could not be read';\n}\nconst P = 'margin:0 0 8px 0;';\nconst withheldNote = '<p style=\"' + P + '\"><em>The written summary was withheld because it cited a figure that is not in the verified data. Verified figures are listed instead.</em></p>';\nconst noProseNote = '<p style=\"' + P + '\"><em>Written summary unavailable this week; verified figures are listed instead.</em></p>';\nfunction facts(lines) { return lines.filter(function (l) { return l; }).map(function (l) { return '<p style=\"' + P + '\">' + esc(l) + '</p>'; }).join(''); }\nfunction proseSection(text, fallbackLines) {\n  if (!prose) return noProseNote + facts(fallbackLines);\n  if (!text || !figuresOk(text)) return (text ? withheldNote : noProseNote) + facts(fallbackLines);\n  return prose_(text);\n}\nfunction prose_(txt) { return esc(txt).split('\\n').map(function (l) { return l.trim(); }).filter(function (l) { return l.length > 0; }).map(function (l) { return '<p style=\"' + P + '\">' + l + '</p>'; }).join(''); }\nconst h2 = function (t) { return '<h2 style=\"font-size:16px;margin:24px 0 8px 0;padding-top:12px;border-top:1px solid #ddd;color:#191919;\">' + esc(t) + '</h2>'; };\nconst small = function (t) { return '<p style=\"font-size:12px;color:#666666;margin:6px 0 0 0;\">' + t + '</p>'; };\n\n// CSS horizontal bar: label | bar (width = value / scaleMax) | value text.\nconst BAR = '#257de0', BAR_FLAG = '#dc3c3d', TRACK = '#efefef';\nfunction barRow(label, value, scaleMax, valueText, flagged) {\n  let w = scaleMax > 0 ? Math.round(value / scaleMax * 1000) / 10 : 0;\n  if (value > 0 && w < 1) w = 1;\n  if (w > 100) w = 100;\n  const color = flagged ? BAR_FLAG : BAR;\n  const fill = '<td width=\"' + w + '%\" bgcolor=\"' + color + '\" style=\"background:' + color + ';height:14px;line-height:14px;font-size:1px;\">&nbsp;</td>';\n  const rest = w < 100 ? '<td bgcolor=\"' + TRACK + '\" style=\"background:' + TRACK + ';height:14px;line-height:14px;font-size:1px;\">&nbsp;</td>' : '';\n  return '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;table-layout:fixed;margin:0 0 6px 0;\"><tr>' +\n    '<td style=\"width:150px;font-size:13px;padding-right:8px;white-space:nowrap;color:#191919;\">' + esc(label) + '</td>' +\n    '<td style=\"padding:0;\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;\"><tr>' + fill + rest + '</tr></table></td>' +\n    '<td style=\"width:210px;font-size:13px;text-align:right;padding-left:8px;white-space:nowrap;color:#191919;\">' + valueText + '</td></tr></table>';\n}\n\nconst h = [];\nh.push('<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#191919;max-width:680px;\">');\nh.push('<h1 style=\"font-size:20px;margin:0 0 2px 0;\">Weekly portfolio review</h1>');\nh.push('<p style=\"margin:0 0 8px 0;color:#666666;\">Week ending ' + esc(dateLong) + ' &middot; Schwab</p>');\nif (!prose) h.push('<p style=\"margin:0 0 8px 0;padding:8px;background:#fff4e5;border:1px solid #f1c27d;font-size:13px;\"><strong>Note:</strong> the written summaries are unavailable this week (' + esc(proseNote) + '). Every figure, chart and check below is computed directly from your data and is unaffected.</p>');\n\n// 1. Where you stand (fully deterministic prose)\nh.push(h2('Where you stand'));\nh.push('<p style=\"font-size:26px;font-weight:bold;margin:0 0 8px 0;\">' + fmt(c.portfolioValue) + '</p>');\nconst st = k.standing;\nconst cashSentence = c.cashBalance === null\n  ? 'Account cash was not returned by Schwab this week.'\n  : 'Account cash is ' + fmt(c.cashBalance) + ' (' + pct(c.portfolioValue ? c.cashBalance / c.portfolioValue * 100 : 0) + ' of the portfolio).';\nconst stand = [];\nstand.push('Total portfolio value is ' + fmt(c.portfolioValue) + ' across ' + c.positions.length + ' positions. ' + cashSentence);\nif (st.hasPrior) {\n  stand.push(st.changeText || '');\n  stand.push(st.spyText + ' ' + st.qqqText);\n  if (st.cashText) stand.push(st.cashText);\n} else {\n  stand.push(st.note);\n}\nstand.forEach(function (t) { h.push('<p style=\"' + P + '\">' + esc(t) + '</p>'); });\n\n// 2. Allocation\nh.push(h2('Allocation'));\nc.allocation.forEach(function (a) { h.push(barRow(a.label, a.pct, 100, pct(a.pct) + ' &middot; ' + fmt(a.value), false)); });\nh.push(small('Bars are drawn on a 0&ndash;100% scale. Percentages are of total portfolio value including cash.'));\nif (c.uncategorized.length) {\n  h.push(small('Not in the category map, so counted as Other (' + fmt(c.uncategorizedValue) + '): ' + c.uncategorized.slice(0, 15).map(function (u) { return esc(u.symbol) + ' ' + fmt(u.value); }).join(', ') + (c.uncategorized.length > 15 ? ', and ' + (c.uncategorized.length - 15) + ' more' : '') + '. Add them to the map in the &ldquo;Categorize holdings&rdquo; node.'));\n}\n\n// 3. Top 10 holdings\nh.push(h2('Top 10 holdings'));\nconst maxW = k.topHoldings.reduce(function (m, x) { return Math.max(m, x.weightPct); }, 0);\nk.topHoldings.forEach(function (x) {\n  h.push(barRow(x.symbol, x.weightPct, maxW, fmt(x.value) + ' &middot; ' + pct(x.weightPct) + (x.over10 ? ' <strong style=\"color:#dc3c3d;\">&#9650; over ' + k.thresholds.concentrationPct + '%</strong>' : ''), x.over10));\n});\nh.push(small('Weights are % of total portfolio value; bars are scaled to the largest holding shown.'));\n\n// 4. Performance\nh.push(h2('Performance'));\nconst fl = function (p) { return p.symbol + ' ' + pct(p.unrealizedPct) + ' (' + fmt(p.unrealizedPnl) + ')'; };\nh.push(proseSection(prose && prose.performance, [\n  k.performance.best.length ? 'Best since purchase: ' + k.performance.best.map(fl).join('; ') + '.' : 'No positions with a cost basis to rank.',\n  k.performance.worst.length ? 'Worst since purchase: ' + k.performance.worst.map(fl).join('; ') + '.' : '',\n  st.hasPrior ? st.spyText + ' ' + st.qqqText : st.note\n]));\n\n// 5. Income\nh.push(h2('Income'));\nif (q.quotesOk && q.topPayers.length) {\n  const maxI = q.topPayers.reduce(function (m, x) { return Math.max(m, x.annualIncome); }, 0);\n  q.topPayers.forEach(function (x) { h.push(barRow(x.symbol, x.annualIncome, maxI, fmt(x.annualIncome) + '/yr &middot; ' + pct(x.divYield) + ' yield', false)); });\n  h.push(small('Top dividend payers by estimated annual dollars (yield &times; value), among the top ' + q.holdingsQuoted + ' holdings. Total known: ' + fmt(q.totalAnnualIncome) + '. Holdings with no yield from Schwab are unknown, not zero.'));\n} else if (!q.quotesOk) {\n  h.push('<p style=\"' + P + '\">Schwab quotes were unavailable this week, so no income figures are shown.</p>');\n} else {\n  h.push('<p style=\"' + P + '\">No dividend payers found among the holdings queried.</p>');\n}\nif (q.quotesOk) h.push(proseSection(prose && prose.income, [\n  'Estimated annual income from holdings with a known yield: ' + fmt(q.totalAnnualIncome) + '. Known yields cover ' + (q.incomeCoveragePct === null ? 'an unknown share' : pct(q.incomeCoveragePct)) + ' of the portfolio.',\n  q.portfolioYieldPct !== null && q.benchmarks.SPY.divYield !== null ? 'Portfolio yield on those holdings is ' + pct(q.portfolioYieldPct) + '; SPY yield is ' + pct(q.benchmarks.SPY.divYield) + '.' : 'A portfolio-versus-SPY yield comparison is unavailable.'\n]));\n\n// 6. Tax & costs\nh.push(h2('Tax & costs'));\nh.push(proseSection(prose && prose.tax_costs, [\n  'Unrealized gains total ' + fmt(k.tax.totalUnrealizedGain) + ' and unrealized losses total ' + fmt(k.tax.totalUnrealizedLoss) + ' (net ' + fmt(k.tax.netUnrealized) + ').',\n  k.tax.harvest.count ? k.tax.harvest.count + ' holding(s) are below cost by at least ' + fmt(k.tax.harvest.minLoss) + ', for a combined ' + fmt(Math.abs(k.tax.harvest.totalLoss)) + ' of unrealized losses.' : 'No holdings are below cost by ' + fmt(k.tax.harvest.minLoss) + ' or more.',\n  'Known annual fund expenses total ' + fmt(k.expenses.annualTotal) + '.'\n]));\nh.push('<p style=\"' + P + '\"><em>Observations only, not tax advice.</em></p>');\nh.push(small('Expense ratios are known for ' + k.expenses.rowCount + ' holdings' + (k.expenses.unknownCount ? '; unknown for ' + k.expenses.unknownCount + ' non-cash holdings' + (k.expenses.unknownLargest.length ? ' (largest: ' + k.expenses.unknownLargest.map(function (u) { return esc(u.symbol) + ' ' + fmt(u.value); }).join(', ') + ')' : '') + '. Add ratios in the &ldquo;Weekly checks&rdquo; node.' : '.')));\n\n// 7. This week in markets\nh.push(h2('This week in markets'));\nconst notes = {};\nif (prose) prose.news.forEach(function (x) {\n  if (x && typeof x.relevance === 'string' && figuresOk(x.relevance)) notes[String(x.n)] = x.relevance.replace(/^\\s*interpretation:?\\s*/i, '').trim();\n});\nif (n.newsItems.length) {\n  n.newsItems.forEach(function (x) {\n    const title = x.link ? '<a href=\"' + esc(x.link) + '\" style=\"color:#1757ac;\">' + esc(x.headline) + '</a>' : esc(x.headline);\n    h.push('<div style=\"margin:0 0 12px 0;\"><div style=\"font-weight:bold;\">' + title + '</div>' +\n      '<div style=\"font-size:12px;color:#666666;\">Source: ' + esc(x.source) + ' &middot; ' + esc(x.date) + '</div>' +\n      (x.summary ? '<div style=\"font-size:13px;margin-top:2px;\"><span style=\"color:#666666;\">Per the source:</span> ' + esc(x.summary) + '</div>' : '') +\n      '<div style=\"font-size:13px;margin-top:2px;\"><span style=\"color:#666666;\"><em>Interpretation (not from the source):</em></span> ' + (notes[String(x.n)] ? esc(notes[String(x.n)]) : '<em>no relevance note available.</em>') + '</div></div>');\n  });\n} else {\n  h.push('<p style=\"' + P + '\">No relevant market headlines were found in the last ' + n.windowDays + ' days.</p>');\n}\nconst failedFeeds = n.feedStatus.filter(function (f) { return !f.fetched; }).map(function (f) { return f.source; });\nif (failedFeeds.length) h.push(small('Feed(s) unavailable this week: ' + esc(failedFeeds.join(', ')) + '.'));\nh.push(small('Headlines come from public RSS feeds (last ' + n.windowDays + ' days), filtered for relevance to broad markets and your top holdings. Interpretation lines are informational, not recommendations.'));\n\n// 8. Worth considering\nh.push(h2('Worth considering'));\nif (!k.considerations.length) {\n  h.push('<p style=\"' + P + '\">Nothing needs attention this week.</p>');\n} else {\n  h.push(proseSection(prose && prose.considerations, k.considerations.map(function (x) { return x.text; })));\n}\n\nh.push('<hr style=\"border:none;border-top:1px solid #ccc;margin:24px 0 8px 0;\">');\nconst wkCount = snap.snapshotsKept;\nh.push(small('Weekly review &middot; v5. Snapshots stored: ' + wkCount + (snap.stored ? '' : ' (this run was not stored)') + '. Prose written by ' + esc(MODEL_NAME) + ' from the verified figures above; every number is computed in code. Benchmark moves are price changes only. Observations only, not tax advice. Schwab refresh tokens expire after 7 days; re-authorize if the weekly run reports a token failure.'));\ntry {\n  const t = $('Record trigger').first().json;\n  h.push(small('Triggered by: ' + esc(t.source) + (t.note ? ' (' + esc(t.note) + ')' : '') + ' at ' + esc(t.atLabel) + '. Recent runs: ' + t.recent.map(function (r) { return esc(r.source) + (r.note ? ' [' + esc(r.note) + ']' : '') + ' ' + esc(r.atLabel); }).join('; ') + '.'));\n} catch (e) { /* trigger log unavailable - omit the line */ }\nh.push('</div>');\n\nconst subject = 'Weekly portfolio review \u2014 ' + dateShort + ': ' + fmt(c.portfolioValue) + (st.hasPrior && snap.wow.valuePct !== null ? ' (' + sgnD(snap.wow.valueChange) + ', ' + sgnP(snap.wow.valuePct) + ' vs last snapshot)' : ' (first snapshot)');\nreturn [{ json: { emailSubject: subject, emailBody: h.join('\\n') } }];\n"
    }
   },
   {
@@ -656,7 +510,7 @@
    "type": "n8n-nodes-base.emailSend",
    "typeVersion": 2.1,
    "position": [
-    5740,
+    5080,
     300
    ],
    "parameters": {
@@ -684,7 +538,7 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    2880,
+    3100,
     300
    ],
    "parameters": {
@@ -697,7 +551,7 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    2000,
+    2220,
     300
    ],
    "parameters": {
@@ -710,7 +564,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    3320,
+    3540,
     300
    ],
    "onError": "continueRegularOutput",
@@ -743,7 +597,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    3540,
+    3760,
     300
    ],
    "onError": "continueRegularOutput",
@@ -776,7 +630,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    3760,
+    3980,
     300
    ],
    "onError": "continueRegularOutput",
@@ -809,7 +663,7 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    3980,
+    4200,
     300
    ],
    "parameters": {
@@ -822,7 +676,7 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    3100,
+    3320,
     300
    ],
    "parameters": {
@@ -830,23 +684,31 @@
    }
   },
   {
-   "id": "considerations-analyst",
-   "name": "Considerations analyst",
+   "id": "claude-prose",
+   "name": "Claude prose",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    5300,
+    4640,
     300
    ],
    "onError": "continueRegularOutput",
    "parameters": {
     "method": "POST",
-    "url": "http://host.docker.internal:11434/api/generate",
+    "url": "https://api.anthropic.com/v1/messages",
     "sendHeaders": true,
     "headerParameters": {
      "parameters": [
       {
-       "name": "Content-Type",
+       "name": "x-api-key",
+       "value": "={{ $env.ANTHROPIC_API_KEY }}"
+      },
+      {
+       "name": "anthropic-version",
+       "value": "2026-10-21"
+      },
+      {
+       "name": "content-type",
        "value": "application/json"
       }
      ]
@@ -854,10 +716,47 @@
     "sendBody": true,
     "contentType": "json",
     "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($('Prepare prose request').first().json.requestBody) }}",
     "options": {
-     "timeout": 300000
-    },
-    "jsonBody": "={\"model\": \"gemma4:e2b-it-qat\", \"prompt\": {{ JSON.stringify($('Prepare analyst prompts').first().json.considerationsPrompt)}}, \"stream\": false, \"keep_alive\": 0, \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192}}"
+     "timeout": 180000
+    }
+   }
+  },
+  {
+   "id": "manual-webhook",
+   "name": "Manual trigger (webhook)",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    240,
+    180
+   ],
+   "webhookId": "weekly-portfolio-run-webhook",
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "weekly-portfolio-run",
+    "authentication": "headerAuth",
+    "responseMode": "onReceived",
+    "options": {}
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "weeklyTriggerAuth01",
+     "name": "Weekly trigger token"
+    }
+   }
+  },
+  {
+   "id": "record-trigger",
+   "name": "Record trigger",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    460,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Record WHY this run started: the Friday schedule or a manual webhook call.\n// Both triggers feed this node. Entries are kept in workflow static data\n// (key: triggerLog, last 100) and the most recent ones are shown in the email\n// footer. Static data persists for activated runs, which includes webhook runs.\n// A manual call may add ?by=<label> (e.g. ?by=laptop) to say who/what triggered it.\nconst j = $input.first().json || {};\nconst isWebhook = !!(j.headers || j.webhookUrl);\nconst source = isWebhook ? 'manual (webhook)' : 'schedule (Friday)';\nconst clip = function (v, n) { return String(v == null ? '' : v).replace(/[\\r\\n]+/g, ' ').slice(0, n); };\nconst note = isWebhook ? clip((j.query && j.query.by) || (j.body && j.body.by) || '', 60) : '';\nconst userAgent = isWebhook ? clip(j.headers && j.headers['user-agent'], 80) : '';\nconst now = new Date();\nconst atLabel = now.toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET';\nconst sd = $getWorkflowStaticData('global');\nconst log = Array.isArray(sd.triggerLog) ? sd.triggerLog : [];\nlog.push({ at: now.toISOString(), atLabel: atLabel, source: source, note: note, userAgent: userAgent });\nsd.triggerLog = log.slice(-100);\nreturn [{ json: { source: source, note: note, atLabel: atLabel, recent: sd.triggerLog.slice(-5).reverse() } }];\n"
    }
   }
  ],
